@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: semveta
+    runtime: python
+    plan: free
+    buildCommand: "echo no build step"
+    startCommand: "python3 server.py"
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: BOOK_TO
+        value: semvetawellness@gmail.com
+      - key: TG_BOT_TOKEN
+        sync: false
+      - key: TG_CHAT_ID
+        sync: false
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASS
+        sync: false

@@ -1,0 +1,280 @@
+#!/usr/bin/env python3
+"""
+Semveta Wellness booking server.
+
+Serves the static site and accepts booking requests at POST /api/book.
+Every request is written to bookings.jsonl, emailed to BOOK_TO (Gmail SMTP),
+and pushed to a Telegram chat. No third-party services, no database, stdlib only.
+
+    python3 server.py               # serve on PORT (default 4322)
+    python3 server.py --whoami      # find the Telegram chat id for the bot
+    python3 server.py --test        # send a test message to email + Telegram
+
+Environment (put these in .env, loaded by run.sh):
+    TG_BOT_TOKEN   from @BotFather
+    TG_CHAT_ID     your numeric chat id
+    SMTP_USER      the Gmail address that sends (semvetawellness@gmail.com)
+    SMTP_PASS      a 16-character Gmail app password, not the account password
+    BOOK_TO        where bookings land (default semvetawellness@gmail.com)
+    PORT           default 4322
+"""
+
+import json
+import os
+import re
+import smtplib
+import sys
+import time
+import urllib.error
+import urllib.parse
+import urllib.request
+from email.message import EmailMessage
+from email.utils import formataddr, formatdate
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+BOOKINGS = ROOT / "bookings.jsonl"
+
+TG_BOT_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
+TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "").strip()
+SMTP_USER = os.environ.get("SMTP_USER", "").strip()
+SMTP_PASS = os.environ.get("SMTP_PASS", "").strip().replace(" ", "")
+BOOK_TO = os.environ.get("BOOK_TO", "semvetawellness@gmail.com").strip()
+PORT = int(os.environ.get("PORT", "4322"))
+
+BLOCKED = {"/server.py", "/bookings.jsonl", "/.env", "/run.sh", "/SETUP.md", "/PRICING.md"}
+BLOCKED_PREFIX = ("/_qa", "/.env", "/bookings")
+
+
+def log(msg):
+    print(time.strftime("[%Y-%m-%d %H:%M:%S]"), msg, flush=True)
+
+
+# ---------------------------------------------------------------- channels
+
+def telegram(text):
+    """Send a message to the configured chat. Returns True on success."""
+    if not (TG_BOT_TOKEN and TG_CHAT_ID):
+        log("telegram: not configured, skipped")
+        return False
+    url = f"https://api.telegram.org/bot{TG_BOT_TOKEN}/sendMessage"
+    data = urllib.parse.urlencode({
+        "chat_id": TG_CHAT_ID,
+        "text": text,
+        "disable_web_page_preview": "true",
+    }).encode()
+    try:
+        with urllib.request.urlopen(url, data=data, timeout=15) as r:
+            body = json.loads(r.read().decode())
+        if body.get("ok"):
+            log("telegram: sent")
+            return True
+        log(f"telegram: rejected {body}")
+    except Exception as e:  # noqa: BLE001
+        log(f"telegram: failed {e}")
+    return False
+
+
+def email(subject, body, reply_to=""):
+    """Send the booking by Gmail SMTP. Returns True on success."""
+    if not (SMTP_USER and SMTP_PASS):
+        log("email: not configured, skipped")
+        return False
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = formataddr(("Semveta Wellness", SMTP_USER))
+    msg["To"] = BOOK_TO
+    msg["Date"] = formatdate(localtime=True)
+    if reply_to:
+        msg["Reply-To"] = reply_to
+    msg.set_content(body)
+    try:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as s:
+            s.starttls()
+            s.login(SMTP_USER, SMTP_PASS)
+            s.send_message(msg)
+        log("email: sent")
+        return True
+    except Exception as e:  # noqa: BLE001
+        log(f"email: failed {e}")
+    return False
+
+
+def compose(p):
+    return "\n".join([
+        "NEW BOOKING REQUEST",
+        "",
+        f"Session:  {p['service']}",
+        f"Where:    {p['place']}",
+        f"When:     {p['when']} (MST)",
+        f"Price:    {p['price']}",
+        "",
+        f"Name:     {p['name']}",
+        f"Email:    {p['email']}",
+        f"Phone:    {p.get('phone') or 'not given'}",
+        f"People:   {p.get('people') or '1'}",
+        f"Reach by: {p.get('pref') or 'Email'}", 
+        "",
+        "Notes:",
+        p.get("note") or "(none)",
+        "",
+        f"Received: {p.get('sentAt', '')}",
+    ])
+
+
+# ---------------------------------------------------------------- handler
+
+class Handler(SimpleHTTPRequestHandler):
+    def __init__(self, *a, **kw):
+        super().__init__(*a, directory=str(ROOT), **kw)
+
+    def log_message(self, fmt, *args):
+        log("%s %s" % (self.address_string(), fmt % args))
+
+    def _json(self, code, payload):
+        body = json.dumps(payload).encode()
+        self.send_response(code)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def _blocked(self, path):
+        return path in BLOCKED or path.startswith(BLOCKED_PREFIX)
+
+    def do_GET(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/api/health":
+            return self._json(200, {
+                "ok": True,
+                "telegram": bool(TG_BOT_TOKEN and TG_CHAT_ID),
+                "email": bool(SMTP_USER and SMTP_PASS),
+                "book_to": BOOK_TO,
+                "bookings_file": str(BOOKINGS),
+            })
+        if self._blocked(path):
+            return self._json(404, {"ok": False, "error": "not found"})
+        return super().do_GET()
+
+    def do_HEAD(self):
+        if self._blocked(urllib.parse.urlparse(self.path).path):
+            self.send_response(404)
+            self.end_headers()
+            return
+        return super().do_HEAD()
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path != "/api/book":
+            return self._json(404, {"ok": False, "error": "not found"})
+
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        if length <= 0 or length > 65536:
+            return self._json(400, {"ok": False, "error": "bad length"})
+
+        try:
+            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+        except Exception:  # noqa: BLE001
+            return self._json(400, {"ok": False, "error": "bad json"})
+
+        clean = {}
+        for k in ("service", "place", "when", "price", "people", "pref", "name", "email", "phone", "note", "sentAt"):
+            v = payload.get(k, "")
+            if not isinstance(v, str):
+                v = str(v)
+            clean[k] = v.strip()[:600]
+
+        if not clean["name"] or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", clean["email"]):
+            return self._json(400, {"ok": False, "error": "name and email required"})
+        if not clean["when"] or not clean["service"]:
+            return self._json(400, {"ok": False, "error": "missing session or time"})
+
+        record = dict(clean, receivedAt=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+        log("booking: " + json.dumps(record, ensure_ascii=False))
+        try:
+            with BOOKINGS.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        except Exception as e:  # noqa: BLE001
+            log(f"store: failed {e}")
+
+        body = compose(clean)
+        subject = f"Booking: {clean['service']}, {clean['when']}"
+        tg_ok = telegram(f"New booking\n\n{body}")
+        mail_ok = email(subject, body, reply_to=clean["email"])
+
+        if not (tg_ok or mail_ok):
+            # Nothing reached a human. Tell the page to fall back to email.
+            return self._json(503, {"ok": False, "error": "no delivery channel available"})
+        return self._json(200, {"ok": True, "telegram": tg_ok, "email": mail_ok})
+
+
+# ---------------------------------------------------------------- cli
+
+def whoami():
+    if not TG_BOT_TOKEN:
+        print("TG_BOT_TOKEN is not set. Create the bot with @BotFather first.")
+        return 1
+    url = f"https://api.telegram.org/bot{TG_BOT_TOKEN}/getUpdates"
+    try:
+        with urllib.request.urlopen(url, timeout=15) as r:
+            data = json.loads(r.read().decode())
+    except Exception as e:  # noqa: BLE001
+        print(f"Could not reach Telegram: {e}")
+        return 1
+    chats = {}
+    for upd in data.get("result", []):
+        msg = upd.get("message") or upd.get("channel_post") or {}
+        chat = msg.get("chat") or {}
+        if chat.get("id"):
+            chats[chat["id"]] = chat.get("first_name") or chat.get("title") or chat.get("username") or "chat"
+    if not chats:
+        print("No messages found. Open Telegram, find your bot, send it 'hi', then run this again.")
+        return 1
+    for cid, name in chats.items():
+        print(f"chat_id: {cid}    ({name})")
+    print("\nPut the id in .env as TG_CHAT_ID, then run: python3 server.py --test")
+    return 0
+
+
+def test():
+    stamp = time.strftime("%H:%M:%S")
+    body = f"Test message from the Semveta booking server at {stamp}.\nIf you can read this, notifications are working."
+    ok_tg = telegram(body)
+    ok_mail = email("Semveta booking server test", body)
+    print(f"telegram: {'ok' if ok_tg else 'not sent'} | email: {'ok' if ok_mail else 'not sent'}")
+    if not (ok_tg or ok_mail):
+        print("Nothing was sent. Check .env: TG_BOT_TOKEN, TG_CHAT_ID, SMTP_USER, SMTP_PASS.")
+        return 1
+    return 0
+
+
+def main():
+    if "--whoami" in sys.argv:
+        return whoami()
+    if "--test" in sys.argv:
+        return test()
+
+    channels = []
+    if TG_BOT_TOKEN and TG_CHAT_ID:
+        channels.append("telegram")
+    if SMTP_USER and SMTP_PASS:
+        channels.append(f"email to {BOOK_TO}")
+    print("Semveta booking server")
+    print(f"  site:      http://127.0.0.1:{PORT}")
+    print(f"  bookings:  {BOOKINGS}")
+    print(f"  channels:  {', '.join(channels) if channels else 'NONE (requests will fall back to email)'}")
+    srv = ThreadingHTTPServer(("0.0.0.0", PORT), Handler)
+    try:
+        srv.serve_forever()
+    except KeyboardInterrupt:
+        print("\nstopped")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

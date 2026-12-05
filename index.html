@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Semveta Wellness · Energy healing and sound in Sedona</title>
+<meta name="description" content="Energy healing, sound bowl sessions, and guided meditation on the red rocks of Sedona. In studio on West 89A, on permitted national forest land, or online.">
+<meta property="og:title" content="Semveta Wellness · Sound, stillness, and stone">
+<meta property="og:description" content="Energy healing and sound bowl sessions in Sedona, in studio or on the land.">
+<meta property="og:image" content="assets/hero.jpg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..600&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#100D0A;
+    --ink-2:#171310;
+    --ink-3:#221C16;
+    --bone:#F6F1E7;
+    --paper:#EFE8D9;
+    --paper-2:#E4DAC7;
+    --clay:#A9532E;
+    --clay-deep:#7B3A21;
+    --gold:#C4A26C;
+    --sage:#6E7A64;
+    --line:rgba(246,241,231,.14);
+    --line-dark:rgba(16,13,10,.16);
+    --muted:rgba(246,241,231,.72);
+    --muted-dark:rgba(16,13,10,.74);
+    --serif:"Fraunces","Iowan Old Style",Georgia,serif;
+    --sans:"Inter",-apple-system,BlinkMacSystemFont,"Segoe UI",Helvetica,Arial,sans-serif;
+    --pad:clamp(20px,5vw,64px);
+    --max:1280px;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth; scroll-padding-top:80px}
+  body{margin:0;background:var(--ink);color:var(--bone);font-family:var(--sans);font-size:1.02rem;line-height:1.66;font-weight:350;
+    -webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility;overflow-x:hidden}
+  img{max-width:100%;display:block}
+  a{color:inherit;text-decoration:none}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  ::selection{background:var(--clay);color:#fff}
+
+  .grain{position:fixed;inset:0;z-index:9999;pointer-events:none;opacity:.05;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)' opacity='.6'/%3E%3C/svg%3E")}
+
+  .wrap{max-width:var(--max);margin:0 auto;padding:0 var(--pad)}
+  .section{padding:clamp(68px,8.5vw,132px) 0;position:relative}
+  .light{background:var(--paper);color:var(--ink)}
+  .light ::selection{background:var(--ink);color:var(--paper)}
+
+  .label{font-family:var(--sans);font-size:.68rem;font-weight:600;letter-spacing:.19em;text-transform:uppercase;color:#E9C99E;
+    display:flex;align-items:center;gap:.7em}
+  .light .label{color:var(--clay)}
+  .label::before{content:"";width:26px;height:1px;background:currentColor;opacity:.7}
+
+  h1,h2,h3,h4{font-family:var(--serif);font-weight:350;line-height:1.03;margin:0;letter-spacing:-.015em}
+  h1{font-size:clamp(2.7rem,6.4vw,5.7rem);font-variation-settings:"SOFT" 30,"WONK" 1}
+  h2{font-size:clamp(2rem,4.4vw,3.7rem);font-variation-settings:"SOFT" 25}
+  h3{font-size:clamp(1.15rem,1.6vw,1.45rem);line-height:1.22}
+  em{font-style:italic;color:var(--gold);font-variation-settings:"SOFT" 60}
+  .light em{color:var(--clay)}
+  .lede{font-size:clamp(1.02rem,1.2vw,1.12rem);max-width:56ch}
+  .muted{color:var(--muted)}
+  .light .muted{color:var(--muted-dark)}
+
+  /* nav */
+  .nav{position:fixed;top:0;left:0;right:0;z-index:900;display:flex;align-items:center;justify-content:space-between;gap:24px;
+    padding:20px var(--pad);transition:background .45s,padding .35s,border-color .35s;border-bottom:1px solid transparent}
+  .nav.scrolled{background:rgba(16,13,10,.86);backdrop-filter:blur(14px) saturate(120%);border-color:var(--line);padding-top:13px;padding-bottom:13px}
+  .brand{display:flex;align-items:baseline;gap:10px;font-family:var(--serif);font-size:1.02rem;letter-spacing:.3em;text-transform:uppercase;font-weight:400}
+  .brand small{font-family:var(--sans);font-size:.55rem;letter-spacing:.3em;opacity:.55;text-transform:uppercase}
+  .nav-links{display:flex;align-items:center;gap:28px;font-size:.76rem;letter-spacing:.13em;text-transform:uppercase;font-weight:500}
+  .nav-links a{opacity:.82;transition:opacity .25s}
+  .nav-links a:hover{opacity:1}
+  .btn{display:inline-flex;align-items:center;justify-content:center;gap:.7em;padding:.95em 1.55em;border-radius:999px;
+    font-size:.72rem;font-weight:600;letter-spacing:.15em;text-transform:uppercase;border:1px solid transparent;
+    transition:transform .3s,background .3s,color .3s,border-color .3s}
+  .btn:hover{transform:translateY(-1px)}
+  .btn-solid{background:var(--clay);color:#fff}
+  .btn-solid:hover{background:#ba5c35}
+  .btn-ghost{border-color:rgba(246,241,231,.45);color:var(--bone)}
+  .btn-ghost:hover{border-color:var(--bone);background:rgba(246,241,231,.06)}
+  .light .btn-ghost{border-color:var(--line-dark);color:var(--ink)}
+  .light .btn-ghost:hover{background:rgba(16,13,10,.05);border-color:var(--ink)}
+  .btn-sm{padding:.7em 1.2em;font-size:.66rem}
+  .nav .btn{padding:.8em 1.3em}
+
+  /* hero */
+  .hero{position:relative;min-height:100svh;display:flex;align-items:flex-end;overflow:hidden}
+  .hero-media{position:absolute;inset:-8% 0 -8% 0;will-change:transform}
+  .hero-media img{width:100%;height:100%;object-fit:cover;object-position:50% 52%}
+  .hero-shade{position:absolute;inset:0;background:
+    linear-gradient(180deg,rgba(16,13,10,.7) 0%,rgba(16,13,10,.16) 32%,rgba(16,13,10,.6) 74%,rgba(16,13,10,.97) 100%),
+    linear-gradient(100deg,rgba(16,13,10,.9) 0%,rgba(16,13,10,.6) 45%,rgba(16,13,10,.18) 75%,rgba(16,13,10,0) 92%)}
+  .hero-inner{position:relative;z-index:2;width:100%;padding-bottom:clamp(40px,6vw,76px);padding-top:132px}
+  .hero .label{margin-bottom:clamp(22px,3vw,36px)}
+  .hero h1{max-width:17ch;text-shadow:0 2px 40px rgba(16,13,10,.55),0 1px 3px rgba(16,13,10,.3)}
+  .hero h1 .line{display:block}
+  .hero h1 em{text-shadow:0 2px 30px rgba(16,13,10,.7),0 1px 2px rgba(16,13,10,.35)}
+  .hero p.lede{margin:clamp(20px,2.4vw,30px) 0 0;max-width:52ch;color:rgba(246,241,231,.9);text-shadow:0 1px 18px rgba(16,13,10,.65);text-wrap:pretty}
+  .hero-actions{display:flex;flex-wrap:wrap;gap:12px;margin-top:clamp(26px,3.2vw,40px)}
+  .hero-foot{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-top:clamp(38px,5vw,64px);
+    padding-top:18px;border-top:1px solid var(--line);font-size:.68rem;letter-spacing:.17em;text-transform:uppercase;color:rgba(246,241,231,.66)}
+  .hero-foot a:hover{color:var(--bone)}
+
+  /* strip */
+  .strip{background:var(--ink-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0}
+  .strip .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(246,241,231,.5)}
+  .strip b{color:var(--gold);font-weight:500}
+
+  /* section head */
+  .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap;margin-bottom:clamp(36px,4.5vw,60px)}
+  .sec-head h2{max-width:20ch}
+  .sec-head p{margin:0;max-width:42ch;color:var(--muted);font-size:.97rem;line-height:1.62}
+  .light .sec-head p{color:var(--muted-dark)}
+
+  /* offers */
+  .offer-cols{display:grid;grid-template-columns:repeat(3,1fr);gap:clamp(14px,2vw,24px);align-items:start}
+  .offer-col{border:1px solid var(--line);padding:clamp(22px,2.4vw,30px);display:flex;flex-direction:column;gap:22px;background:linear-gradient(180deg,rgba(246,241,231,.035),rgba(246,241,231,0))}
+  .offer-col > header{display:flex;flex-direction:column;gap:8px;padding-bottom:18px;border-bottom:1px solid var(--line)}
+  .offer-col h3{font-size:1.3rem}
+  .offer-col .where{font-size:.63rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold)}
+  .offer{display:grid;gap:6px;padding-bottom:18px;border-bottom:1px solid rgba(246,241,231,.08)}
+  .offer:last-of-type{border-bottom:0;padding-bottom:0}
+  .offer .row{display:flex;justify-content:space-between;gap:14px;align-items:baseline}
+  .offer .name{font-family:var(--serif);font-size:1.06rem;line-height:1.3}
+  .offer .price{font-size:.86rem;color:var(--gold);white-space:nowrap;font-variant-numeric:tabular-nums}
+  .offer .meta{font-size:.74rem;letter-spacing:.08em;color:var(--muted)}
+  .offer .desc{font-size:.78rem;color:var(--muted);line-height:1.55;margin-top:2px}
+  .offer-col .note{font-size:.76rem;color:var(--muted);line-height:1.55;margin-top:auto;padding-top:6px}
+  .offer-col .note a{text-decoration:underline;text-underline-offset:3px}
+
+  /* how */
+  .steps{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--line);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .step{background:var(--paper);padding:clamp(26px,3vw,38px);display:grid;gap:12px}
+  .step .n{font-size:.63rem;letter-spacing:.22em;color:var(--clay);font-weight:600}
+  .step h4{font-size:1.2rem}
+  .step p{margin:0;font-size:.9rem;color:var(--muted-dark);line-height:1.6}
+
+  /* land */
+  .land-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:clamp(14px,2vw,22px)}
+  .land-card{position:relative;border:1px solid var(--line);overflow:hidden;display:flex;flex-direction:column;min-height:400px}
+  .land-card img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;transition:opacity .6s,transform 1.2s}
+  .land-card:hover img{opacity:.68;transform:scale(1.03)}
+  .land-card .veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,13,10,.15) 0%,rgba(16,13,10,.55) 55%,rgba(16,13,10,.93) 100%)}
+  .land-card .inner{position:relative;z-index:1;margin-top:auto;padding:clamp(20px,2.4vw,28px);display:grid;gap:10px}
+  .land-card h3{font-size:clamp(1.35rem,2vw,1.75rem)}
+  .land-card p{margin:0;font-size:.9rem;line-height:1.55;color:rgba(246,241,231,.88);max-width:46ch}
+  .land-card .coords{font-size:.66rem;letter-spacing:.13em;text-transform:uppercase;color:rgba(246,241,231,.72);display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+  .land-card .coords a{color:var(--gold);border-bottom:1px solid rgba(196,162,108,.5);padding-bottom:1px}
+  .land-card.night .veil{background:linear-gradient(180deg,rgba(16,13,10,0) 0%,rgba(16,13,10,.35) 50%,rgba(16,13,10,.88) 100%)}
+  .land-card.night img{opacity:.9}
+  .land-card .coords a{text-decoration:underline;text-underline-offset:3px}
+  .permit-note{margin-top:clamp(24px,3vw,36px);padding:22px 24px;border:1px solid var(--line);font-size:.82rem;color:var(--muted);line-height:1.6;max-width:78ch}
+  .permit-note b{color:var(--bone);font-weight:500}
+
+
+  /* photo band */
+  .band{position:relative;height:clamp(260px,36vw,440px);overflow:hidden;display:grid;place-items:center;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+  .band img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 55%}
+  .band-veil{position:absolute;inset:0;background:linear-gradient(180deg,rgba(16,13,10,.55),rgba(16,13,10,.35) 45%,rgba(16,13,10,.7))}
+  .band blockquote{position:relative;z-index:1;margin:0;padding:0 var(--pad);text-align:center;max-width:30ch}
+  .band blockquote p{font-family:var(--serif);font-size:clamp(1.4rem,2.7vw,2.3rem);line-height:1.25;margin:0;text-shadow:0 2px 30px rgba(16,13,10,.7)}
+  .band cite{display:block;margin-top:16px;font-family:var(--sans);font-style:normal;font-size:.62rem;letter-spacing:.22em;text-transform:uppercase;color:rgba(246,241,231,.65)}
+
+  /* studio */
+  .studio-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);gap:clamp(32px,5vw,72px);align-items:center}
+  .studio h2{max-width:18ch;margin-bottom:22px}
+  .studio p{color:var(--muted);max-width:46ch}
+  .facts{display:grid;gap:0;margin-top:30px;border-top:1px solid var(--line)}
+  .fact{display:grid;grid-template-columns:130px 1fr;gap:18px;padding:16px 0;border-bottom:1px solid var(--line);font-size:.9rem}
+  .fact dt{font-size:.63rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);padding-top:.35em}
+  .fact dd{margin:0;color:rgba(246,241,231,.85)}
+  .studio-img{position:relative;aspect-ratio:1;overflow:hidden;background:var(--paper-2)}
+  .studio-img img{width:100%;height:100%;object-fit:cover}
+  .studio-img figcaption{position:absolute;bottom:0;left:0;right:0;padding:14px 16px;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:rgba(16,13,10,.7);background:rgba(246,241,231,.88)}
+
+  /* about */
+  .about-grid{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:clamp(32px,5vw,72px);align-items:center}
+  .portrait{position:relative;aspect-ratio:2/3;overflow:hidden;background:var(--paper-2)}
+  .portrait img{width:100%;height:100%;object-fit:cover;object-position:center 18%}
+  .portrait figcaption{position:absolute;bottom:0;left:0;right:0;padding:14px 16px;font-size:.62rem;letter-spacing:.16em;text-transform:uppercase;color:rgba(255,255,255,.85);background:linear-gradient(transparent,rgba(16,13,10,.75))}
+  .about h2{max-width:20ch;margin-bottom:24px}
+  .about p{color:var(--muted-dark);max-width:52ch}
+  .about p+p{margin-top:15px}
+  .ack{margin-top:30px;padding-top:22px;border-top:1px solid var(--line-dark);font-size:.82rem;line-height:1.65;color:var(--muted-dark)}
+  .ack strong{color:var(--ink);font-weight:600}
+  .sig{font-family:var(--serif);font-style:italic;font-size:1.15rem;color:var(--clay);margin-top:22px}
+
+  /* booking */
+  .book{background:var(--ink-2);border-top:1px solid var(--line)}
+  .book-grid{display:grid;grid-template-columns:minmax(0,.85fr) minmax(0,1.15fr);gap:clamp(30px,5vw,64px);align-items:start}
+  .book h2{max-width:14ch}
+  .book .lede{color:var(--muted);margin-top:20px;max-width:38ch}
+  .book-meta{display:grid;gap:10px;margin-top:28px;font-size:.82rem;color:var(--muted)}
+  .book-meta div{display:flex;gap:10px;align-items:flex-start}
+  .book-meta a{color:rgba(246,241,231,.92);border-bottom:1px solid rgba(196,162,108,.45);padding-bottom:1px}
+  .book-meta a:hover{color:var(--gold)}
+  .book-meta span.k{color:var(--gold);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;padding-top:.35em;min-width:64px}
+  .cal{border:1px solid var(--line);background:rgba(246,241,231,.03);padding:clamp(18px,2.2vw,26px)}
+  .cal h4{font-family:var(--sans);font-size:.63rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:14px}
+  .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .chip{border:1px solid rgba(246,241,231,.22);padding:9px 12px;font-size:.76rem;transition:.25s;text-align:left;line-height:1.3}
+  .chip:hover{border-color:rgba(246,241,231,.55)}
+  .chip.on{background:var(--clay);border-color:var(--clay);color:#fff}
+  .chip small{display:block;font-size:.62rem;opacity:.65;letter-spacing:.08em;margin-top:2px}
+  .chip.on small{opacity:.9}
+  .cal-month{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px;padding-top:15px;border-top:1px solid var(--line)}
+  .cal-step{font-family:var(--sans);font-size:.63rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
+  .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.68rem;color:rgba(246,241,231,.62)}
+  .legend i{display:inline-block;width:9px;height:9px;border:1px solid rgba(246,241,231,.3);margin-right:6px;vertical-align:middle}
+  .legend i.off{background:rgba(246,241,231,.05);border-color:rgba(246,241,231,.12)}
+  .legend i.open{background:#191510;border-color:rgba(246,241,231,.22)}
+  .legend i.sel{background:var(--clay);border-color:var(--clay)}
+  .cal-month .m{font-family:var(--serif);font-size:1.15rem;letter-spacing:.02em}
+  .cal-nav{display:flex;gap:6px}
+  .cal-nav button{width:30px;height:30px;border:1px solid rgba(246,241,231,.22);display:grid;place-items:center;transition:.25s}
+  .cal-nav button:hover:not(:disabled){border-color:var(--bone);background:rgba(246,241,231,.07)}
+  .cal-nav button:disabled{opacity:.25;cursor:not-allowed}
+  .cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+  .dow{font-size:.58rem;letter-spacing:.14em;text-transform:uppercase;color:rgba(246,241,231,.4);text-align:center;padding-bottom:6px}
+  .day{aspect-ratio:1;display:grid;place-items:center;font-size:.82rem;border:1px solid transparent;color:rgba(246,241,231,.85);transition:.2s;font-variant-numeric:tabular-nums}
+  .day:hover:not(:disabled):not(.blank){border-color:rgba(246,241,231,.4)}
+  .day:disabled{color:rgba(246,241,231,.2);background:rgba(246,241,231,.025);cursor:not-allowed}
+  .day.blank{cursor:default;border:0}
+  .day.sel{background:var(--clay);color:#fff;border-color:var(--clay)}
+.day.today{}
+  .slots{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+  .slot-row{display:flex;flex-wrap:wrap;gap:8px}
+  .slot{border:1px solid rgba(246,241,231,.22);padding:9px 14px;font-size:.8rem;transition:.25s}
+  .slot:hover{border-color:var(--bone)}
+  .slot.on{background:var(--bone);color:var(--ink);border-color:var(--bone)}
+  .bk-form{display:grid;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
+  .bk-form .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .field{display:grid;gap:5px}
+  .field span.lbl{font-size:.58rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(246,241,231,.55)}
+  select.inp{appearance:none;-webkit-appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M0 0l5 6 5-6z' fill='%23c4a26c'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 14px center;padding-right:34px;cursor:pointer}
+  select.inp option{background:#1b1612;color:#f6f1e7}
+  .inp{width:100%;background:transparent;border:1px solid rgba(246,241,231,.26);color:var(--bone);padding:12px 14px;font:inherit;font-size:.9rem;outline:none;transition:.25s}
+  .inp::placeholder{color:rgba(246,241,231,.42)}
+  .inp:focus{border-color:var(--bone);background:rgba(255,255,255,.05)}
+  textarea.inp{min-height:84px;resize:vertical;font-family:var(--sans)}
+  .summary{font-size:.8rem;color:var(--muted);min-height:1.4em}
+  .summary b{color:var(--gold);font-weight:500}
+  .cal-note{font-size:.68rem;color:rgba(246,241,231,.45);margin-top:8px;line-height:1.5}
+  .confirmed{display:none;border:1px solid rgba(196,162,108,.5);background:rgba(196,162,108,.08);padding:20px;margin-top:16px;font-size:.88rem;line-height:1.6}
+  .confirmed.on{display:block}
+  .confirmed h5{margin:0 0 8px;font-family:var(--serif);font-size:1.15rem;font-weight:400}
+  .confirmed .det{color:var(--muted);font-size:.82rem;margin:6px 0 12px}
+  .confirmed a{text-decoration:underline;text-underline-offset:3px;color:var(--bone)}
+
+  /* faq */
+  .faq-grid{display:grid;grid-template-columns:minmax(0,.55fr) minmax(0,1fr);gap:clamp(30px,4.5vw,66px);align-items:start}
+  .faq-grid h2{max-width:12ch}
+  details{border-bottom:1px solid var(--line);padding:18px 0}
+  details summary{cursor:pointer;list-style:none;display:flex;justify-content:space-between;align-items:center;gap:20px;
+    font-family:var(--serif);font-size:clamp(1rem,1.35vw,1.15rem)}
+  details summary::-webkit-details-marker{display:none}
+  details summary .plus{position:relative;width:14px;height:14px;flex:none;opacity:.7}
+  details summary .plus::before,details summary .plus::after{content:"";position:absolute;background:var(--bone);transition:transform .35s,opacity .35s}
+  details summary .plus::before{left:0;top:6.5px;width:14px;height:1px}
+  details summary .plus::after{top:0;left:6.5px;height:14px;width:1px}
+  details[open] summary .plus::after{transform:rotate(90deg);opacity:0}
+  details p{margin:12px 0 2px;color:var(--muted);font-size:.9rem;max-width:64ch}
+
+  /* footer */
+  footer{background:var(--ink);border-top:1px solid var(--line);padding:clamp(48px,5.5vw,72px) 0 30px}
+  .foot-top{display:flex;justify-content:space-between;gap:40px;flex-wrap:wrap;padding-bottom:40px;border-bottom:1px solid var(--line)}
+  .foot-brand{font-family:var(--serif);font-size:clamp(1.5rem,2.6vw,2.1rem);letter-spacing:.18em;text-transform:uppercase}
+  .foot-brand small{display:block;font-family:var(--sans);font-size:.58rem;letter-spacing:.3em;margin-top:8px;opacity:.5}
+  .foot-cols{display:flex;gap:clamp(30px,4.5vw,64px);flex-wrap:wrap;font-size:.82rem}
+  .foot-col{display:grid;gap:8px;align-content:start}
+  .foot-col h5{margin:0 0 6px;font-family:var(--sans);font-size:.6rem;letter-spacing:.22em;text-transform:uppercase;color:var(--gold);font-weight:600}
+  .foot-col a,.foot-col span{color:var(--muted)}
+  .foot-col a:hover{color:var(--bone)}
+  .foot-bottom{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:24px;font-size:.68rem;letter-spacing:.03em;color:rgba(246,241,231,.4);line-height:1.7}
+  .foot-bottom .credits{max-width:72ch}
+
+  /* reveal + static */
+  .reveal{opacity:0;transform:translateY(20px);transition:opacity .9s cubic-bezier(.2,.7,.2,1),transform .9s cubic-bezier(.2,.7,.2,1);transition-delay:var(--d,0s)}
+  .reveal.in{opacity:1;transform:none}
+  html.static .reveal{opacity:1!important;transform:none!important;transition:none!important}
+  html.static .hero{min-height:900px}
+  @media (prefers-reduced-motion:reduce){
+    .reveal{opacity:1;transform:none;transition:none}
+    html{scroll-behavior:auto}
+  }
+
+  @media (max-width:1000px){
+    .offer-cols{grid-template-columns:1fr}
+    .land-grid{grid-template-columns:1fr}
+    .studio-grid,.about-grid,.book-grid,.faq-grid,.split{grid-template-columns:1fr}
+    .steps{grid-template-columns:1fr}
+    .sec-head{flex-direction:column;align-items:flex-start}
+    .about-grid .portrait{max-width:460px}
+  }
+  @media (max-width:860px){
+    .nav-links{display:none}
+    .hero{min-height:92svh}
+    .hero-foot{display:none}
+    .strip .wrap{justify-content:flex-start;gap:10px 20px}
+  }
+  @media (max-width:520px){
+    .chips{grid-template-columns:1fr}
+    .bk-form .row2{grid-template-columns:1fr}
+    .hero-actions .btn{width:100%}
+    .fact{grid-template-columns:1fr;gap:4px}
+  }
+</style>
+</head>
+<body>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#top">Semveta<small>Wellness</small></a>
+  <nav class="nav-links">
+    <a href="#sessions">Sessions</a>
+    <a href="#land">The land</a>
+    <a href="#studio">Studio</a>
+    <a href="#about">About</a>
+  </nav>
+  <a class="btn btn-ghost btn-sm" href="#book">Book</a>
+</header>
+
+<main id="top">
+
+  <section class="hero">
+    <div class="hero-media" id="heroMedia">
+      <img src="assets/hero.jpg" alt="Red rock formations and juniper at Airport Mesa in Sedona at golden hour" fetchpriority="high">
+    </div>
+    <div class="hero-shade"></div>
+    <div class="hero-inner wrap">
+      <div class="label reveal">Sedona, Arizona · Energy healing &amp; sound</div>
+      <h1 class="reveal" style="--d:.08s">
+        <span class="line">Sound, stillness,</span>
+        <span class="line"><em>and stone.</em></span>
+      </h1>
+      <p class="lede reveal" style="--d:.16s">Energy healing and singing bowl sessions, in a quiet studio on West 89A or out on the red rock itself. One hour is usually enough to remember what rested feels like.</p>
+      <div class="hero-actions reveal" style="--d:.24s">
+        <a class="btn btn-solid" href="#book">Book a session</a>
+        <a class="btn btn-ghost" href="#sessions">See sessions &amp; prices</a>
+      </div>
+      <div class="hero-foot">
+        <div>1485 W State Route 89A, Suite 5</div>
+        <div><a href="https://instagram.com/semvetarising" target="_blank" rel="noopener">@semvetarising</a></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="strip">
+    <div class="wrap">
+      <div><b>In studio</b> · West Sedona</div>
+      <div><b>On the land</b> · Bell Rock, Broken Arrow, Airport Mesa, Secret Slickrock</div>
+      <div><b>Online</b> · anywhere</div>
+    </div>
+  </div>
+
+  <!-- SESSIONS -->
+  <section class="section" id="sessions">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <div class="label">01 / Sessions</div>
+          <h2 style="margin-top:24px">Three settings, <em>one intention.</em></h2>
+        </div>
+        <p>Prices are per person and include everything. No add-ons at the door, no upsell for the good bowls.</p>
+      </div>
+
+      <div class="offer-cols">
+        <div class="offer-col reveal">
+          <header>
+            <div class="where">In studio</div>
+            <h3>1485 W 89A, Suite 5</h3>
+          </header>
+          <div class="offer">
+            <div class="row"><span class="name">Energy Healing</span><span class="price">$111</span></div>
+            <div class="meta">60 minutes · individual or group, per person</div>
+          </div>
+          <div class="offer">
+            <div class="row"><span class="name">Energy Healing with the Optoacoustic Mat</span><span class="price">$222</span></div>
+            <div class="meta">60 minutes · individual</div>
+            <div class="desc">The mat adds pulsed light and vibration under the body. Most people book a plain session first, then the mat.</div>
+          </div>
+          <div class="offer">
+            <div class="row"><span class="name">Sound Bowl + Energy Healing</span><span class="price">$111</span></div>
+            <div class="meta">30 minutes · individual or group, per person</div>
+          </div>
+          <p class="note">Everything happens fully clothed, on a heated table. Cash, card, and gift certificates all work.</p>
+        </div>
+
+        <div class="offer-col reveal" style="--d:.08s">
+          <header>
+            <div class="where">On the land</div>
+            <h3>Permitted trails</h3>
+          </header>
+          <div class="offer">
+            <div class="row"><span class="name">Guided Energy Healing Meditation</span><span class="price">$222</span></div>
+            <div class="meta">60 minutes · individual or group, per person</div>
+          </div>
+          <div class="offer">
+            <div class="row"><span class="name">Sound Bowl + Guided Meditation</span><span class="price">$222</span></div>
+            <div class="meta">2 hours · individual or couple</div>
+            <div class="meta">Groups: $111 per person</div>
+          </div>
+          <p class="note">A short walk, a place to sit, and sound carried by open air. These are guided meditations with energy work, not hikes. <a href="#land">The four places</a>.</p>
+        </div>
+
+        <div class="offer-col reveal" style="--d:.16s">
+          <header>
+            <div class="where">From anywhere</div>
+            <h3>Online</h3>
+          </header>
+          <div class="offer">
+            <div class="row"><span class="name">Distance Energy Healing</span><span class="price">$111</span></div>
+            <div class="meta">60 minutes · video or phone</div>
+          </div>
+          <p class="note">Same work, no travel. You lie down somewhere quiet with a blanket and a good speaker, or just headphones.</p>
+          <p class="note">Groups, couples, and gift certificates: <a href="#book">ask on the booking form</a>.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- HOW -->
+  <section class="section light">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <div class="label">02 / What happens</div>
+          <h2 style="margin-top:24px">An hour, <em>roughly.</em></h2>
+        </div>
+        <p>Nobody has to believe anything, say anything, or perform calm. You lie down, or sit, and let it be simple.</p>
+      </div>
+      <div class="steps reveal" style="margin-bottom:0">
+        <div class="step">
+          <div class="n">01</div>
+          <h4>You arrive</h4>
+          <p>We talk for ten minutes about what you are carrying, what hurts, and what you would like to leave with. Then you get on the table and stop talking.</p>
+        </div>
+        <div class="step">
+          <div class="n">02</div>
+          <h4>You let go</h4>
+          <p>Energy work while the bowls are struck and rung around you. Low tones, long decays, silence between them. Most people drift, some fall asleep, a few cry. All of it is fine.</p>
+        </div>
+        <div class="step">
+          <div class="n">03</div>
+          <h4>You come back</h4>
+          <p>A few minutes of quiet, water, and one small practice to take home. No homework folder, no supplement pitch. Just the thing that helped.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- LAND -->
+  <section class="section" id="land">
+    <div class="wrap">
+      <div class="sec-head reveal">
+        <div>
+          <div class="label">03 / The land</div>
+          <h2 style="margin-top:24px">The <em>Trails</em></h2>
+        </div>
+        <p>All four sit on the Red Rock Ranger District under a U.S. Forest Service special-use permit. Groups stay small, and the ground stays exactly as we found it.</p>
+      </div>
+
+      <div class="land-grid">
+        <article class="land-card reveal">
+          <img src="assets/bell.jpg" alt="Bell Rock in Sedona under a dramatic sky">
+          <div class="veil"></div>
+          <div class="inner">
+            <h3>Bell Rock</h3>
+            <p>Wide sky, long sight lines, and room to spread out. The one I choose for first sessions and for groups that want a big horizon.</p>
+            <div class="coords"><span>Bell Rock Pathway · Llama Trail</span><a href="https://maps.google.com/?q=34.806711,-111.761003" target="_blank" rel="noopener">Map</a></div>
+          </div>
+        </article>
+
+        <article class="land-card reveal" style="--d:.08s">
+          <img src="assets/broken-arrow.jpg" alt="Red slickrock and juniper on the Broken Arrow trail">
+          <div class="veil"></div>
+          <div class="inner">
+            <h3>Broken Arrow</h3>
+            <p>Close-in slickrock and quiet juniper, ten minutes from the studio. Capped at six guests because it is an active wildlife area.</p>
+            <div class="coords"><span>Broken Arrow Trail · Spur</span><a href="https://maps.google.com/?q=34.838189,-111.747778" target="_blank" rel="noopener">Map</a></div>
+          </div>
+        </article>
+
+        <article class="land-card reveal" style="--d:.16s">
+          <img src="assets/airport.jpg" alt="View from Airport Mesa over West Sedona at sunset">
+          <div class="veil"></div>
+          <div class="inner">
+            <h3>Airport Mesa</h3>
+            <p>The sunset one. Brewer Trail and the Coconino Loop, a short climb to a saddle where the light does most of the work.</p>
+            <div class="coords"><span>Brewer Trail · Coconino Loop</span><a href="https://maps.google.com/?q=34.856672,-111.777483" target="_blank" rel="noopener">Map</a></div>
+          </div>
+        </article>
+
+        <article class="land-card night reveal" style="--d:.24s">
+          <img src="assets/slickrock.jpg" alt="The night sky over Cathedral Rock seen from Secret Slickrock">
+          <div class="veil"></div>
+          <div class="inner">
+            <h3>Secret Slickrock</h3>
+            <p>The long view of Cathedral Rock across the valley. Best in the last hour of light, with the bowls and no one else around.</p>
+            <div class="coords"><span>Secret Slickrock Trail</span><a href="https://maps.google.com/?q=34.827808,-111.803772" target="_blank" rel="noopener">Map</a></div>
+          </div>
+        </article>
+      </div>
+
+      <div class="permit-note reveal">
+        <b>How land sessions work.</b> These are guided meditation sessions with energy work, held at designated points on permitted trails. Low-volume acoustic instruments only: no smoke, no flame, no sage on federal land. Up to ten guests per session, six at Broken Arrow. If a trail closes or the weather turns, we move to another permitted area or reschedule, your choice.
+      </div>
+    </div>
+  </section>
+
+
+  <section class="band" aria-label="Wide view of Sedona red rock country">
+    <img src="assets/wide.jpg" alt="Wide view of red rock country in Sedona at dusk" loading="lazy">
+    <div class="band-veil"></div>
+    <blockquote>
+      <p>The bowls do half the work. <em>The rock does the rest.</em></p>
+      <cite>Semveta Wellness</cite>
+    </blockquote>
+  </section>
+
+  <!-- STUDIO -->
+  <section class="section" id="studio" style="padding-top:0">
+    <div class="wrap">
+      <div class="studio-grid">
+        <div class="studio reveal">
+          <div class="label">04 / The studio</div>
+          <h2 style="margin-top:24px">A quiet room with <em>good bones.</em></h2>
+          <p>Suite 5 sits just off the 89A in West Sedona, a few minutes from the trailheads and far enough from the traffic to hear the bowls ring out. Warm light, a heated table, blankets that are actually warm.</p>
+          <dl class="facts">
+            <div class="fact"><dt>Address</dt><dd>1485 W State Route 89A, Suite 5<br>Sedona, AZ 86336</dd></div>
+            <div class="fact"><dt>Hours</dt><dd>Wednesday and Sunday, 11 to 1:30<br>Thursday to Saturday, 10 to 8<br>By appointment, Mountain Standard Time</dd></div>
+            <div class="fact"><dt>Arrive</dt><dd>Five minutes early. Water is waiting, shoes come off.</dd></div>
+            <div class="fact"><dt>Bring</dt><dd>Nothing. Loose clothing if you like. I have the rest.</dd></div>
+          </dl>
+        </div>
+        <figure class="studio-img reveal" style="--d:.1s;margin:0">
+          <img src="assets/bowls.jpg" alt="Two bronze singing bowls on a pale surface" loading="lazy">
+          <figcaption>Singing bowls · used in studio and on the land</figcaption>
+        </figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- ABOUT -->
+  <section class="section light about" id="about">
+    <div class="wrap">
+      <div class="about-grid">
+        <figure class="portrait reveal" style="margin:0">
+          <img src="assets/matthew-portrait.jpg" alt="Matthew of Semveta Wellness, photographed in the red rocks of Sedona">
+          <figcaption>Matthew · Sedona, Arizona</figcaption>
+        </figure>
+        <div class="reveal" style="--d:.1s">
+          <div class="label">05 / About</div>
+          <h2 style="margin-top:24px">I work slowly, <em>and I pay attention.</em></h2>
+          <p>I am Matthew. I do energy work and I play bowls, and I have spent enough time on this land to stop treating it as scenery. Sedona is not a backdrop for a session. It is a participant.</p>
+          <p>My sessions are quiet by design. There is no performance of healing, no diagnosis, no promises about what your body will do. What I offer is steady attention, sound that gives the nervous system something to hold onto, and enough silence for you to notice what is already shifting.</p>
+          <p>Most people come once for curiosity and come back when life gets loud. Some come every season. Both are welcome. Groups, couples, and people who have never done anything like this are just as welcome as the regulars.</p>
+          <p class="sig">Matthew</p>
+          <div class="ack">
+            <strong>On whose land.</strong> This work happens on the ancestral and present homeland of the Yavapai-Apache Nation and the Hopi people. We come as guests, with a permit, and we leave the ground as we found it.
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BOOKING -->
+  <section class="section book" id="book">
+    <div class="wrap">
+      <div class="book-grid">
+        <div class="reveal">
+          <div class="label">06 / Book</div>
+          <h2 style="margin-top:24px">Choose a time <em>that suits you.</em></h2>
+          <p class="lede">Pick a session, then a day, then a time. I confirm every request personally, usually within a day.</p>
+          <div class="book-meta">
+            <div><span class="k">Phone</span><span><a href="tel:+19282248272">(928) 224-8272</a> · call or text</span></div>
+            <div><span class="k">Email</span><span><a href="mailto:semvetawellness@gmail.com">semvetawellness@gmail.com</a></span></div>
+            <div><span class="k">Studio</span><span>1485 W State Route 89A, Suite 5, Sedona</span></div>
+            <div><span class="k">Land</span><span>Trailhead details sent with your confirmation</span></div>
+            <div><span class="k">Online</span><span>Link sent after booking</span></div>
+            <div><span class="k">Hours</span><span>Wed &amp; Sun 11:00 to 1:30 · Thu to Sat 10:00 to 8:00</span></div>
+            <div><span class="k">Clock</span><span>Mountain Standard Time, no daylight saving</span></div>
+          </div>
+          <p class="cal-note" style="margin-top:20px">Cancel or move a session up to 24 hours ahead at no cost. Inside 24 hours, half the session is charged.</p>
+        </div>
+
+        <div class="cal reveal" style="--d:.1s">
+          <h4>1 · Choose a session</h4>
+          <div class="chips" id="chips"></div>
+
+          <div class="cal-step">2 · Choose a day</div>
+          <div class="cal-month">
+            <div class="m" id="monthLabel">Month</div>
+            <div class="cal-nav">
+              <button id="prevBtn" aria-label="Previous month">←</button>
+              <button id="nextBtn" aria-label="Next month">→</button>
+            </div>
+          </div>
+          <div class="cal-grid" id="calGrid"></div>
+          <div class="legend">
+            <span><i class="open"></i>Open</span>
+            <span><i class="sel"></i>Selected</span>
+            <span><i class="off"></i>Closed or past</span>
+            <span>Studio is closed Monday and Tuesday.</span>
+          </div>
+
+          <div class="slots" id="slotsWrap" style="display:none">
+            <h4 style="margin-bottom:10px">3 · Choose a time</h4>
+            <div class="slot-row" id="slotRow"></div>
+          </div>
+
+          <form class="bk-form" id="bkForm" style="display:none" novalidate>
+            <h4 style="margin-bottom:2px">4 · Your details</h4>
+            <div class="row2">
+              <input class="inp" id="bkName" type="text" placeholder="Name" aria-label="Name" required>
+              <input class="inp" id="bkEmail" type="email" placeholder="Email" aria-label="Email" required>
+            </div>
+            <div class="row2">
+              <input class="inp" id="bkPhone" type="tel" placeholder="Phone" aria-label="Phone">
+              <div class="field">
+                <span class="lbl">How many people</span>
+                <select class="inp" id="bkPeople" aria-label="Number of people">
+                  <option value="1">1 · just me</option>
+                  <option value="2">2</option>
+                  <option value="3">3</option>
+                  <option value="4">4</option>
+                  <option value="5">5</option>
+                  <option value="6">6</option>
+                  <option value="7">7</option>
+                  <option value="8">8</option>
+                  <option value="9">9</option>
+                  <option value="10">10</option>
+                </select>
+              </div>
+            </div>
+            <div class="field">
+              <span class="lbl">Best way to reach you</span>
+              <select class="inp" id="bkPref" aria-label="Preferred contact method">
+                <option value="Email">Email</option>
+                <option value="Text message">Text message</option>
+                <option value="Phone call">Phone call</option>
+              </select>
+            </div>
+            <textarea class="inp" id="bkNote" placeholder="Anything I should know? Injuries, pregnancy, recent surgery, or what you would like to work on."></textarea>
+            <div class="summary" id="summary"></div>
+            <button class="btn btn-solid" type="submit" style="justify-self:start">Request this time</button>
+            <div class="cal-note">This sends your request by email. Nothing is charged now, and this page stores nothing.</div>
+          </form>
+
+          <div class="confirmed" id="confirmed">
+            <h5 id="confTitle">Request sent</h5>
+            <div class="det" id="confDet"></div>
+            <div id="mailtoWrap"></div>
+            <div class="cal-note" id="confNote" style="margin-top:12px">I have it. You will get a reply within a day, usually sooner.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section class="section" id="faq" style="padding-top:0">
+    <div class="wrap">
+      <div class="faq-grid">
+        <div class="reveal">
+          <div class="label">07 / Questions</div>
+          <h2 style="margin-top:24px">Before <em>you book.</em></h2>
+        </div>
+        <div class="reveal" style="--d:.08s">
+          <details open>
+            <summary>What actually is energy healing? <span class="plus"></span></summary>
+            <p>Hands-on or hands-near work, done fully clothed, on a table or sitting on rock. The simplest honest description: it is a way of settling someone's nervous system with attention, breath, and sound. People report less pain, better sleep, and a sense of having put something down. I do not diagnose, cure, or replace medical care.</p>
+          </details>
+          <details>
+            <summary>Do I have to be spiritual or believe in anything? <span class="plus"></span></summary>
+            <p>No. Skeptics are some of my favorite clients, because they report exactly what happened instead of what they hoped would. If you have a practice, bring it. If you have none, come as you are.</p>
+          </details>
+          <details>
+            <summary>Is a land session a hike? <span class="plus"></span></summary>
+            <p>No. It is a short walk, often under ten minutes, to a place where we sit or lie on the rock. Wear shoes you can walk in and a layer for wind. Nothing steep, nothing technical.</p>
+          </details>
+          <details>
+            <summary>What if it rains or the trail closes? <span class="plus"></span></summary>
+            <p>Light weather is often the best session. Lightning, flooding, or a closure means we move to another permitted area, shift to the studio, or reschedule. You are never charged for a session I call off.</p>
+          </details>
+          <details>
+            <summary>Sound bowls, pregnancy, implants, headaches. <span class="plus"></span></summary>
+            <p>Tell me on the booking form if you are pregnant, have a pacemaker or metal implant, have had recent surgery, or are sensitive to loud sound. I adjust the instruments, the volume, and the distance, or we skip the bowls entirely. Sound is never mandatory.</p>
+          </details>
+          <details>
+            <summary>Can you take a group? <span class="plus"></span></summary>
+            <p>Yes. Up to ten in studio or on most permitted land, six at Broken Arrow. Groups of four or more on the land are quoted together, and I can bring a second practitioner for larger parties.</p>
+          </details>
+          <details>
+            <summary>Where does the money go? <span class="plus"></span></summary>
+            <p>Every land session carries a permit fee and a stewardship set-aside for trail upkeep in the Verde Valley. The price you see includes both.</p>
+          </details>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="foot-top">
+      <div>
+        <div class="foot-brand">Semveta<small>Wellness · Sedona, Arizona</small></div>
+      </div>
+      <div class="foot-cols">
+        <div class="foot-col">
+          <h5>Sessions</h5>
+          <a href="#sessions">In studio</a>
+          <a href="#sessions">On the land</a>
+          <a href="#sessions">Online</a>
+          <a href="#book">Book</a>
+        </div>
+        <div class="foot-col">
+          <h5>Visit</h5>
+          <span>1485 W State Route 89A, Suite 5</span>
+          <span>Sedona, AZ 86336</span>
+          <span>Wed &amp; Sun 11 to 1:30 · Thu to Sat 10 to 8</span>
+        </div>
+        <div class="foot-col">
+          <h5>Contact</h5>
+          <a href="mailto:semvetawellness@gmail.com">semvetawellness@gmail.com</a>
+          <a href="tel:+19282248272">(928) 224-8272</a>
+          <a href="https://instagram.com/semvetarising" target="_blank" rel="noopener">Instagram · @semvetarising</a>
+        </div>
+      </div>
+    </div>
+    <div class="foot-bottom">
+      <span class="credits">
+        Land sessions are conducted under U.S. Forest Service special use permit RED2592, Red Rock Ranger District, through March 31, 2027.
+        We walk as guests on the land of the Yavapai-Apache Nation and the Hopi people.
+        Photography: Syvonne K Photography (portraits), Coconino National Forest, sedona.org, Bernard Spragg, Magicalbowls, via Wikimedia Commons.
+      </span>
+      <span>© 2026 Semveta Wellness</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  "use strict";
+
+  if (location.search.indexOf('static') > -1) document.documentElement.classList.add('static');
+
+  var nav = document.getElementById('nav');
+  var onScroll = function(){ nav.classList.toggle('scrolled', window.scrollY > 40); };
+  onScroll(); window.addEventListener('scroll', onScroll, {passive:true});
+
+  var media = document.getElementById('heroMedia');
+  var ticking = false;
+  window.addEventListener('scroll', function(){
+    if (ticking) return;
+    ticking = true;
+    requestAnimationFrame(function(){
+      var y = Math.min(window.scrollY, window.innerHeight);
+      media.style.transform = 'translate3d(0,' + (y * 0.16) + 'px,0)';
+      ticking = false;
+    });
+  }, {passive:true});
+
+  var io = new IntersectionObserver(function(entries){
+    entries.forEach(function(e){ if (e.isIntersecting){ e.target.classList.add('in'); io.unobserve(e.target); } });
+  }, {threshold:0.1, rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('.reveal').forEach(function(el){ io.observe(el); });
+
+  /* ---------------- booking ---------------- */
+  var SERVICES = [
+    {id:'eh',     name:'Energy Healing',                    place:'studio', dur:'60 min', durMin:60,  prices:'$111'},
+    {id:'mat',    name:'Energy Healing · Optoacoustic Mat', place:'studio', dur:'60 min', durMin:60,  prices:'$222'},
+    {id:'snd30',  name:'Sound Bowl + Energy Healing',       place:'studio', dur:'30 min', durMin:30,  prices:'$111'},
+    {id:'landeh', name:'Guided Energy Healing Meditation',  place:'land',   dur:'60 min', durMin:60,  prices:'$222'},
+    {id:'landsnd',name:'Sound Bowl + Guided Meditation',    place:'land',   dur:'2 hrs',  durMin:120, prices:'$222'},
+    {id:'online', name:'Distance Energy Healing',           place:'online', dur:'60 min', durMin:60,  prices:'$111'}
+  ];
+
+  /* Bookable hours, Mountain Standard Time. Minutes from midnight.
+     Sunday and Wednesday 11:00 to 1:30 PM, Thursday to Saturday 10:00 to 8:00 PM. */
+  var SCHEDULE = {
+    0: [660, 810],
+    3: [660, 810],
+    4: [600, 1200],
+    5: [600, 1200],
+    6: [600, 1200]
+  };
+  var CLOSED_MESSAGE = {
+    1: 'Closed Mondays',
+    2: 'Closed Tuesdays'
+  };
+  var PLACE_LABEL = {studio:'Studio', land:'On the land', online:'Online'};
+  var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  var DOW = ['S','M','T','W','T','F','S'];
+
+  var state = { service: SERVICES[0], view: new Date(), date: null, time: null };
+
+  var chipsEl = document.getElementById('chips');
+  var gridEl  = document.getElementById('calGrid');
+  var monthEl = document.getElementById('monthLabel');
+  var slotsWrap = document.getElementById('slotsWrap');
+  var slotRow = document.getElementById('slotRow');
+  var formEl  = document.getElementById('bkForm');
+  var sumEl   = document.getElementById('summary');
+  var prevBtn = document.getElementById('prevBtn');
+  var nextBtn = document.getElementById('nextBtn');
+
+  function pad(n){ return n < 10 ? '0'+n : ''+n; }
+  function iso(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+  function startOfDay(d){ var x = new Date(d); x.setHours(0,0,0,0); return x; }
+  function sameDay(a,b){ return a && b && a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); }
+
+  function isOpen(d){ return !!SCHEDULE[d.getDay()]; }
+
+  function fmtMins(m){
+    var h = Math.floor(m/60), mm = m % 60;
+    var ap = h >= 12 ? 'PM' : 'AM';
+    var hh = h % 12; if (hh === 0) hh = 12;
+    return hh + ':' + pad(mm) + ' ' + ap;
+  }
+
+  function slotsFor(d){
+    var win = SCHEDULE[d.getDay()];
+    if (!win) return [];
+    var out = [];
+    var step = state.service.durMin >= 60 ? 60 : 30;
+    for (var t = win[0]; t + state.service.durMin <= win[1]; t += step){
+      out.push(fmtMins(t));
+    }
+    return out;
+  }
+
+  function buildChips(){
+    chipsEl.innerHTML = '';
+    SERVICES.forEach(function(s){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (s.id === state.service.id ? ' on' : '');
+      b.innerHTML = '<span>' + s.name + '</span><small>' + PLACE_LABEL[s.place] + ' · ' + s.dur + ' · ' + s.prices + '</small>';
+      b.addEventListener('click', function(){
+        state.service = s; state.date = null; state.time = null;
+        buildChips(); renderCal(); slotsWrap.style.display='none'; formEl.style.display='none';
+        document.getElementById('confirmed').classList.remove('on'); syncPeople();
+      });
+      chipsEl.appendChild(b);
+    });
+  }
+
+  function renderCal(){
+    var y = state.view.getFullYear(), m = state.view.getMonth();
+    monthEl.textContent = MONTHS[m] + ' ' + y;
+    gridEl.innerHTML = '';
+    DOW.forEach(function(d){
+      var el = document.createElement('div'); el.className='dow'; el.textContent=d; gridEl.appendChild(el);
+    });
+    var first = new Date(y, m, 1);
+    var startPad = first.getDay();
+    var days = new Date(y, m+1, 0).getDate();
+    var today = startOfDay(new Date());
+    var horizon = startOfDay(new Date()); horizon.setDate(horizon.getDate()+120);
+
+    for (var i=0;i<startPad;i++){
+      var blank = document.createElement('div'); blank.className='day blank'; gridEl.appendChild(blank);
+    }
+    for (var d=1; d<=days; d++){
+      (function(d){
+        var date = new Date(y, m, d);
+        var b = document.createElement('button');
+        b.type='button'; b.className='day'; b.textContent=d;
+        var disabled = date < today || date > horizon || !isOpen(date);
+        if (disabled) b.disabled = true;
+        if (sameDay(date, today)) b.classList.add('today');
+        if (state.date && sameDay(date, state.date)) b.classList.add('sel');
+        b.addEventListener('click', function(){
+          state.date = date; state.time = null;
+          renderCal(); renderSlots();
+          formEl.style.display='none';
+        });
+        gridEl.appendChild(b);
+      })(d);
+    }
+
+    var curMonthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+    prevBtn.disabled = (y === curMonthStart.getFullYear() && m === curMonthStart.getMonth());
+    var maxMonth = new Date(horizon.getFullYear(), horizon.getMonth(), 1);
+    nextBtn.disabled = (y >= maxMonth.getFullYear() && m >= maxMonth.getMonth());
+  }
+
+  function renderSlots(){
+    slotsWrap.style.display = 'block';
+    slotRow.innerHTML = '';
+    var times = state.date ? slotsFor(state.date) : [];
+    if (!times.length){
+      slotRow.innerHTML = '<span style="font-size:.84rem;color:var(--muted)">No times left for this session on that day. Try another day.</span>';
+      formEl.style.display = 'none';
+      return;
+    }
+    times.forEach(function(t){
+      var b = document.createElement('button');
+      b.type='button'; b.className='slot'; b.textContent=t;
+      b.addEventListener('click', function(){
+        state.time = t;
+        Array.prototype.forEach.call(slotRow.children, function(c){ c.classList.remove('on'); });
+        b.classList.add('on');
+        formEl.style.display='grid';
+        updateSummary();
+        formEl.scrollIntoView({behavior:'smooth', block:'nearest'});
+      });
+      slotRow.appendChild(b);
+    });
+    slotsWrap.scrollIntoView({behavior:'smooth', block:'nearest'});
+  }
+
+  function prettyDate(d){
+    return d.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'});
+  }
+
+  function partySize(){ return parseInt(document.getElementById('bkPeople').value, 10) || 1; }
+  function money(n){ return '$' + n.toLocaleString('en-US'); }
+
+  function quote(s, n){
+    if (s.id === 'mat')    return {unit: 222, total: 222,      label: '$222'};
+    if (s.id === 'online') return {unit: 111, total: 111,      label: '$111'};
+    if (s.id === 'landsnd'){
+      return n <= 2 ? {unit: 111, total: 222,                  label: n === 1 ? '$222' : '$222 for two'}
+                    : {unit: 111, total: 111 * n,              label: '$111 per person'};
+    }
+    if (s.id === 'landeh') return {unit: 222, total: 222 * n,  label: '$222 per person'};
+    if (s.id === 'eh')     return {unit: 111, total: 111 * n,  label: '$111 per person'};
+    if (s.id === 'snd30')  return {unit: 111, total: 111 * n,  label: '$111 per person'};
+    return {unit: 0, total: 0, label: s.prices};
+  }
+
+  function syncPeople(){
+    var sel = document.getElementById('bkPeople');
+    var solo = state.service.id === 'mat' || state.service.id === 'online';
+    sel.disabled = solo;
+    if (solo) sel.value = '1';
+    sel.style.opacity = solo ? '.5' : '1';
+    updateSummary();
+  }
+
+  function updateSummary(){
+    if (!state.date || !state.time) { sumEl.textContent=''; return; }
+    var n = partySize(), q = quote(state.service, n);
+    var who = n === 1 ? '1 person' : n + ' people';
+    sumEl.innerHTML = '<b>' + state.service.name + '</b> · ' + prettyDate(state.date) + ' at ' + state.time +
+                      ' · ' + PLACE_LABEL[state.service.place] + '<br>' + who + ' · ' + q.label +
+                      (n > 1 && q.total !== q.unit ? ' · ' + money(q.total) + ' total' : '');
+  }
+
+  prevBtn.addEventListener('click', function(){ state.view = new Date(state.view.getFullYear(), state.view.getMonth()-1, 1); renderCal(); });
+  nextBtn.addEventListener('click', function(){ state.view = new Date(state.view.getFullYear(), state.view.getMonth()+1, 1); renderCal(); });
+
+  function buildMailto(payload){
+    var body = [
+      'Session: ' + payload.service,
+      'Where: ' + payload.place,
+      'When: ' + payload.when + ' (Arizona time)',
+      'Price: ' + payload.price,
+      '',
+      'Name: ' + payload.name,
+      'Email: ' + payload.email,
+      'Phone: ' + (payload.phone || 'not given'),
+      '',
+      'Notes:',
+      payload.note || '(none)'
+    ].join('\n');
+    return 'mailto:semvetawellness@gmail.com?subject=' + encodeURIComponent('Booking request: ' + payload.service + ', ' + payload.when) +
+           '&body=' + encodeURIComponent(body);
+  }
+
+  function showConfirmed(payload, mode, link){
+    document.getElementById('confTitle').textContent = mode === 'sent' ? 'Request sent' : 'Request ready to send';
+    document.getElementById('confDet').innerHTML =
+      '<b>' + payload.service + '</b><br>' + payload.when + ' · ' + payload.place + '<br>' +
+      payload.price + ' · ' + payload.people + (payload.people === '1' ? ' person' : ' people') + '<br>' +
+      payload.name + ' · ' + payload.email + (payload.phone ? ' · ' + payload.phone : '') +
+      '<br>Reach me by ' + payload.pref.toLowerCase();
+    if (mode === 'sent'){
+      document.getElementById('mailtoWrap').innerHTML = '';
+      document.getElementById('confNote').innerHTML = 'Matthew has it, by email and phone alert. You will hear back within a day, usually sooner.';
+    } else {
+      document.getElementById('mailtoWrap').innerHTML = '<a href="' + link + '">Open the email again</a>';
+      document.getElementById('confNote').innerHTML = 'The booking service did not answer, so your email app was opened with the details instead. Nothing is lost.';
+    }
+    document.getElementById('confirmed').classList.add('on');
+    formEl.style.display = 'none';
+  }
+
+  formEl.addEventListener('submit', function(e){
+    e.preventDefault();
+    var name = document.getElementById('bkName');
+    var email = document.getElementById('bkEmail');
+    var phone = document.getElementById('bkPhone');
+    var note  = document.getElementById('bkNote');
+    var ok = true;
+    if (!name.value.trim()){ name.style.borderColor = '#E07A57'; ok = false; }
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value)){ email.style.borderColor = '#E07A57'; ok = false; }
+    if (!ok) return;
+
+    var n = partySize();
+    var q = quote(state.service, n);
+    var payload = {
+      service: state.service.name,
+      place: PLACE_LABEL[state.service.place],
+      when: prettyDate(state.date) + ' at ' + state.time,
+      price: q.label + (n > 1 ? ' · ' + money(q.total) + ' total' : ''),
+      people: String(n),
+      pref: document.getElementById('bkPref').value,
+      name: name.value.trim(),
+      email: email.value.trim(),
+      phone: phone.value.trim(),
+      note: note.value.trim(),
+      sentAt: new Date().toISOString()
+    };
+    var btn = formEl.querySelector('button[type="submit"]');
+    var original = btn.textContent;
+    btn.disabled = true;
+    btn.textContent = 'Sending';
+
+    fetch('/api/book', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify(payload)
+    }).then(function(r){
+      return r.json().then(function(j){ return {ok: r.ok && j && j.ok}; });
+    }).catch(function(){
+      return {ok: false};
+    }).then(function(res){
+      btn.disabled = false;
+      btn.textContent = original;
+      if (res.ok){
+        showConfirmed(payload, 'sent');
+      } else {
+        var link = buildMailto(payload);
+        showConfirmed(payload, 'fallback', link);
+        window.location.href = link;
+      }
+    });
+  });
+
+  document.getElementById('bkPeople').addEventListener('change', updateSummary);
+  syncPeople();
+  buildChips(); renderCal();
+})();
+</script>
+</body>
+</html>
