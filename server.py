@@ -70,6 +70,8 @@ BASE_URL = os.environ.get("BASE_URL", "https://semvetawellness.com").rstrip("/")
 UPSTASH_URL = os.environ.get("UPSTASH_REDIS_REST_URL", "").strip()
 UPSTASH_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "").strip()
 BOOK_KEY = os.environ.get("BOOK_KEY", "semveta:bookings").strip()
+RESEND_KEY = os.environ.get("RESEND_API_KEY", "").strip()
+MAIL_FROM = os.environ.get("MAIL_FROM", "Semveta Wellness <bookings@semvetawellness.com>").strip()
 HOLD_MINUTES = 30
 
 # The sessions the site sells. The server owns duration, place and price so a
@@ -129,7 +131,28 @@ def telegram(text):
 
 
 def send_mail(to, subject, body, reply_to=""):
-    """Send one message by Gmail SMTP. Returns True on success."""
+    """Send one message. Resend over HTTPS when configured, Gmail SMTP otherwise."""
+    if RESEND_KEY:
+        payload = {"from": MAIL_FROM, "to": [to], "subject": subject, "text": body}
+        if reply_to:
+            payload["reply_to"] = reply_to
+        req = urllib.request.Request(
+            "https://api.resend.com/emails",
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Authorization": "Bearer " + RESEND_KEY,
+                     "Content-Type": "application/json"},
+            method="POST",
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=20) as r:
+                if 200 <= r.status < 300:
+                    log("email: sent via resend")
+                    return True
+                log(f"email: resend returned {r.status}")
+                return False
+        except Exception as e:  # noqa: BLE001
+            log(f"email: resend failed {e}")
+            return False
     if not (SMTP_USER and SMTP_PASS):
         log("email: not configured, skipped")
         return False
@@ -142,7 +165,7 @@ def send_mail(to, subject, body, reply_to=""):
         msg["Reply-To"] = reply_to
     msg.set_content(body)
     try:
-        with smtplib.SMTP("smtp.gmail.com", 587, timeout=20) as s:
+        with smtplib.SMTP("smtp.gmail.com", 587, timeout=10) as s:
             s.starttls()
             s.login(SMTP_USER, SMTP_PASS)
             s.send_message(msg)
@@ -512,6 +535,7 @@ class Handler(SimpleHTTPRequestHandler):
                 "payments": bool(STRIPE_SECRET),
                 "webhook": bool(STRIPE_WEBHOOK_SECRET),
                 "storage": "redis" if store_ready() else "file",
+                "mail_via": "resend" if RESEND_KEY else "smtp",
                 "bookings_file": str(BOOKINGS),
             })
         if self._blocked(path):
@@ -555,7 +579,8 @@ class Handler(SimpleHTTPRequestHandler):
 
         fields = (("smtp", "SMTP_PASS", True),
                   ("redis_url", "UPSTASH_REDIS_REST_URL", False),
-                  ("redis_token", "UPSTASH_REDIS_REST_TOKEN", False))
+                  ("redis_token", "UPSTASH_REDIS_REST_TOKEN", False),
+                  ("resend", "RESEND_API_KEY", False))
 
         if payload is not None:
             text = ENV_PATH.read_text(encoding="utf-8") if ENV_PATH.exists() else ""
@@ -594,6 +619,8 @@ border-radius:8px;font:inherit;cursor:pointer}#m{margin-top:14px;font-size:.85re
 <input name="redis_url" type="text" autocomplete="off" placeholder="https://xxx.upstash.io">
 <label>Upstash REST token</label>
 <input name="redis_token" type="password" autocomplete="off" placeholder="AXxx...">
+<label>Resend API key (optional, replaces Gmail SMTP)</label>
+<input name="resend" type="password" autocomplete="off" placeholder="re_...">
 <button type="submit">Save</button><div id="m"></div></form>
 <script>
 document.getElementById('f').onsubmit = async function(e){
