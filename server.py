@@ -106,7 +106,7 @@ def compose(p):
         "NEW BOOKING REQUEST",
         "",
         f"Session:  {p['service']}",
-        f"Where:    {p['place']}",
+        f"Where:    {p['place']}" + (f" ({p['trail']})" if p.get("trail") else ""),
         f"When:     {p['when']} (MST)",
         f"Price:    {p['price']}",
         "",
@@ -183,7 +183,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(400, {"ok": False, "error": "bad json"})
 
         clean = {}
-        for k in ("service", "place", "when", "price", "people", "pref", "name", "email", "phone", "note", "sentAt"):
+        for k in ("service", "place", "trail", "when", "price", "people", "pref", "name", "email", "phone", "note", "sentAt"):
             v = payload.get(k, "")
             if not isinstance(v, str):
                 v = str(v)
