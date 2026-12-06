@@ -59,6 +59,7 @@ SMTP_USER = os.environ.get("SMTP_USER", "").strip()
 SMTP_PASS = os.environ.get("SMTP_PASS", "").strip().replace(" ", "")
 BOOK_TO = os.environ.get("BOOK_TO", "semvetawellness@gmail.com").strip()
 PORT = int(os.environ.get("PORT", "4322"))
+ADMIN_KEY = os.environ.get("ADMIN_KEY", "").strip()
 
 # The sessions the site sells. The server owns duration, place and price so a
 # booking can never be written with values the browser made up.
@@ -281,8 +282,35 @@ class Handler(SimpleHTTPRequestHandler):
             return
         return super().do_HEAD()
 
+    def release(self):
+        """Free a booked slot. Needs ADMIN_KEY in the environment and header."""
+        if not ADMIN_KEY or self.headers.get("X-Admin-Key", "") != ADMIN_KEY:
+            return self._json(403, {"ok": False, "error": "not allowed"})
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            body = json.loads(self.rfile.read(length).decode("utf-8")) if length else {}
+        except Exception:  # noqa: BLE001
+            return self._json(400, {"ok": False, "error": "bad json"})
+
+        date = str(body.get("date", "")).strip()
+        start = body.get("start")
+        keep, dropped = [], 0
+        with BOOK_LOCK:
+            for rec in read_bookings():
+                if date and rec.get("date") == date and (start is None or int(rec.get("start", -1)) == int(start)):
+                    dropped += 1
+                    continue
+                keep.append(rec)
+            with BOOKINGS.open("w", encoding="utf-8") as f:
+                for rec in keep:
+                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        log(f"release: dropped {dropped}")
+        return self._json(200, {"ok": True, "released": dropped, "remaining": len(keep)})
+
     def do_POST(self):
         path = urllib.parse.urlparse(self.path).path
+        if path == "/api/release":
+            return self.release()
         if path != "/api/book":
             return self._json(404, {"ok": False, "error": "not found"})
 
