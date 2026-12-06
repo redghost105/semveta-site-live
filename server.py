@@ -19,11 +19,13 @@ Environment (put these in .env, loaded by run.sh):
     PORT           default 4322
 """
 
+import datetime
 import json
 import os
 import re
 import smtplib
 import sys
+import threading
 import time
 import urllib.error
 import urllib.parse
@@ -57,6 +59,29 @@ SMTP_USER = os.environ.get("SMTP_USER", "").strip()
 SMTP_PASS = os.environ.get("SMTP_PASS", "").strip().replace(" ", "")
 BOOK_TO = os.environ.get("BOOK_TO", "semvetawellness@gmail.com").strip()
 PORT = int(os.environ.get("PORT", "4322"))
+
+# The sessions the site sells. The server owns duration, place and price so a
+# booking can never be written with values the browser made up.
+SERVICES = {
+    "eh":       {"name": "Energy Healing",                   "place": "studio", "dur": 60},
+    "mat":      {"name": "Energy Healing on the Mat",        "place": "studio", "dur": 60},
+    "snd30":    {"name": "Sound Bowl + Energy Healing",      "place": "studio", "dur": 30},
+    "landeh":   {"name": "Guided Energy Healing Meditation", "place": "land",   "dur": 60},
+    "landsnd":  {"name": "Sound Bowl + Guided Meditation",   "place": "land",   "dur": 120},
+    "online":   {"name": "Distance Energy Healing",          "place": "online", "dur": 60},
+}
+
+PLACE_LABEL = {"studio": "Studio", "land": "On the land", "online": "Online"}
+
+# Minutes kept clear after a session so a land booking is never followed
+# immediately by another one that needs the same drive and setup.
+BUFFER = {"studio": 0, "land": 60, "online": 0}
+
+BOOK_LOCK = threading.Lock()
+
+DOW = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+MONTHS = ["January", "February", "March", "April", "May", "June",
+          "July", "August", "September", "October", "November", "December"]
 
 BLOCKED = {"/server.py", "/bookings.jsonl", "/.env", "/run.sh", "/SETUP.md", "/PRICING.md"}
 BLOCKED_PREFIX = ("/_qa", "/.env", "/bookings")
@@ -116,6 +141,73 @@ def email(subject, body, reply_to=""):
     return False
 
 
+def quote(sid, people):
+    """Server-side price, in dollars, for a session and party size."""
+    if sid == "mat":
+        return 222
+    if sid == "online":
+        return 111
+    if sid == "landsnd":
+        return 222 if people <= 2 else 111 * people
+    if sid == "landeh":
+        return 222 * people
+    if sid in ("eh", "snd30"):
+        return 111 * people
+    return 0
+
+
+def when_text(date, start):
+    """'Saturday, December 12 at 10:00 AM' from a wall clock date and minutes."""
+    y, m, d = (int(x) for x in date.split("-"))
+    day = datetime.date(y, m, d)
+    h, mm = divmod(start, 60)
+    ampm = "PM" if h >= 12 else "AM"
+    hour = h % 12 or 12
+    return f"{DOW[day.weekday()]}, {MONTHS[m - 1]} {d} at {hour}:{mm:02d} {ampm}"
+
+
+def read_bookings():
+    out = []
+    try:
+        with BOOKINGS.open(encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    rec = json.loads(line)
+                except Exception:  # noqa: BLE001
+                    continue
+                if rec.get("date") and isinstance(rec.get("start"), int):
+                    out.append(rec)
+    except FileNotFoundError:
+        pass
+    return out
+
+
+def booked_intervals():
+    """(date, start, end, place) for every stored booking."""
+    out = []
+    for rec in read_bookings():
+        svc = SERVICES.get(rec.get("serviceId"), {})
+        dur = int(rec.get("dur") or svc.get("dur") or 60)
+        start = int(rec["start"])
+        out.append((rec["date"], start, start + dur, rec.get("placeKey") or svc.get("place") or "studio"))
+    return out
+
+
+def clash(date, start, dur, place):
+    """True when a requested window collides with a booking already on the books."""
+    end = start + dur
+    for bdate, bstart, bend, bplace in booked_intervals():
+        if bdate != date:
+            continue
+        pad = max(BUFFER.get(place, 0), BUFFER.get(bplace, 0))
+        if start < bend + pad and bstart < end + pad:
+            return True
+    return False
+
+
 def compose(p):
     return "\n".join([
         "NEW BOOKING REQUEST",
@@ -161,6 +253,15 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = urllib.parse.urlparse(self.path).path
+        if path == "/api/availability":
+            return self._json(200, {
+                "ok": True,
+                "booked": [
+                    {"date": d, "start": s, "end": e, "place": pl}
+                    for d, s, e, pl in booked_intervals()
+                ],
+                "buffer": BUFFER,
+            })
         if path == "/api/health":
             return self._json(200, {
                 "ok": True,
@@ -197,8 +298,27 @@ class Handler(SimpleHTTPRequestHandler):
         except Exception:  # noqa: BLE001
             return self._json(400, {"ok": False, "error": "bad json"})
 
+        sid = str(payload.get("serviceId", "")).strip()
+        svc = SERVICES.get(sid)
+        date = str(payload.get("date", "")).strip()
+        try:
+            start = int(payload.get("start"))
+        except (TypeError, ValueError):
+            start = -1
+        try:
+            people = max(1, min(10, int(payload.get("people") or 1)))
+        except (TypeError, ValueError):
+            people = 1
+
+        if not svc:
+            return self._json(400, {"ok": False, "error": "unknown session"})
+        if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
+            return self._json(400, {"ok": False, "error": "missing date"})
+        if not (0 <= start <= 24 * 60):
+            return self._json(400, {"ok": False, "error": "missing time"})
+
         clean = {}
-        for k in ("service", "place", "trail", "when", "price", "people", "pref", "name", "email", "phone", "note", "sentAt"):
+        for k in ("trail", "pref", "name", "email", "phone", "note"):
             v = payload.get(k, "")
             if not isinstance(v, str):
                 v = str(v)
@@ -206,16 +326,37 @@ class Handler(SimpleHTTPRequestHandler):
 
         if not clean["name"] or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", clean["email"]):
             return self._json(400, {"ok": False, "error": "name and email required"})
-        if not clean["when"] or not clean["service"]:
-            return self._json(400, {"ok": False, "error": "missing session or time"})
 
-        record = dict(clean, receivedAt=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
-        log("booking: " + json.dumps(record, ensure_ascii=False))
-        try:
-            with BOOKINGS.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(record, ensure_ascii=False) + "\n")
-        except Exception as e:  # noqa: BLE001
-            log(f"store: failed {e}")
+        dur = svc["dur"]
+        place = svc["place"]
+        total = quote(sid, people)
+        clean.update({
+            "serviceId": sid,
+            "service": svc["name"],
+            "place": PLACE_LABEL[place],
+            "placeKey": place,
+            "date": date,
+            "start": start,
+            "dur": dur,
+            "when": when_text(date, start),
+            "people": str(people),
+            "price": f"${total:,}",
+            "total": total,
+            "sentAt": str(payload.get("sentAt", ""))[:60],
+        })
+
+        with BOOK_LOCK:
+            if clash(date, start, dur, place):
+                log(f"booking: refused, {date} {start} is taken")
+                return self._json(409, {"ok": False, "error": "that time was just booked"})
+
+            record = dict(clean, receivedAt=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+            log("booking: " + json.dumps(record, ensure_ascii=False))
+            try:
+                with BOOKINGS.open("a", encoding="utf-8") as f:
+                    f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            except Exception as e:  # noqa: BLE001
+                log(f"store: failed {e}")
 
         body = compose(clean)
         subject = f"Booking: {clean['service']}, {clean['when']}"

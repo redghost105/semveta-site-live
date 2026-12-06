@@ -238,6 +238,7 @@
   .day:hover:not(:disabled):not(.blank){border-color:rgba(246,241,231,.4)}
   .day:disabled{color:rgba(246,241,231,.2);background:rgba(246,241,231,.025);cursor:not-allowed}
   .day.blank{cursor:default;border:0}
+  .day.full{color:rgba(246,241,231,.22);text-decoration:line-through;text-decoration-color:rgba(224,122,87,.55)}
   .day.sel{background:var(--clay);color:#fff;border-color:var(--clay)}
 .day.today{}
   .slots{margin-top:16px;padding-top:16px;border-top:1px solid var(--line)}
@@ -850,7 +851,8 @@
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var DOW = ['S','M','T','W','T','F','S'];
 
-  var state = { place: 'studio', service: null, trail: 'guide', view: new Date(), date: null, time: null };
+  var state = { place: 'studio', service: null, trail: 'guide', view: new Date(), date: null, time: null,
+                busy: [], buffer: {studio: 0, land: 60, online: 0} };
 
   var chipsEl = document.getElementById('chips');
   var placesEl = document.getElementById('places');
@@ -879,6 +881,52 @@
     var ap = h >= 12 ? 'PM' : 'AM';
     var hh = h % 12; if (hh === 0) hh = 12;
     return hh + ':' + pad(mm) + ' ' + ap;
+  }
+
+  function toMin(label){
+    var m = /^(\d{1,2}):(\d{2})\s*(AM|PM)$/i.exec(label);
+    if (!m) return -1;
+    var h = parseInt(m[1], 10) % 12;
+    if (m[3].toUpperCase() === 'PM') h += 12;
+    return h * 60 + parseInt(m[2], 10);
+  }
+
+  function isFree(d, start, durMin, place){
+    var key = iso(d), end = start + durMin;
+    for (var i = 0; i < state.busy.length; i++){
+      var b = state.busy[i];
+      if (b.date !== key) continue;
+      var pad = Math.max(state.buffer[place] || 0, state.buffer[b.place] || 0);
+      if (start < b.end + pad && b.start < end + pad) return false;
+    }
+    return true;
+  }
+
+  function freeSlotsFor(d){
+    if (!state.service) return [];
+    var dur = state.service.durMin, place = state.service.place;
+    return slotsFor(d).filter(function(label){
+      return isFree(d, toMin(label), dur, place);
+    });
+  }
+
+  function dayHasRoom(d){
+    if (!state.service) return true;
+    return freeSlotsFor(d).length > 0;
+  }
+
+  function loadAvailability(){
+    return fetch('/api/availability', {cache: 'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        if (j && j.ok && Array.isArray(j.booked)){
+          state.busy = j.booked;
+          if (j.buffer) state.buffer = j.buffer;
+          renderCal();
+          if (state.date && state.service && slotsWrap.style.display === 'block') renderSlots();
+        }
+      })
+      .catch(function(){ /* offline: the server still refuses clashes */ });
   }
 
   function slotsFor(d){
@@ -1008,6 +1056,11 @@
         var b = document.createElement('button');
         b.type='button'; b.className='day'; b.textContent=d;
         var disabled = date < today || date > horizon || !isOpen(date);
+        if (!disabled && !dayHasRoom(date)){
+          disabled = true;
+          b.classList.add('full');
+          b.title = 'Fully booked';
+        }
         if (disabled) b.disabled = true;
         if (sameDay(date, today)) b.classList.add('today');
         if (state.date && sameDay(date, state.date)) b.classList.add('sel');
@@ -1030,9 +1083,9 @@
   function renderSlots(){
     slotsWrap.style.display = 'block';
     slotRow.innerHTML = '';
-    var times = state.date ? slotsFor(state.date) : [];
+    var times = state.date ? freeSlotsFor(state.date) : [];
     if (!times.length){
-      slotRow.innerHTML = '<span style="font-size:.84rem;color:var(--muted)">No times left for this session on that day. Try another day.</span>';
+      slotRow.innerHTML = '<span style="font-size:.84rem;color:var(--muted)">Every time on that day is taken. Try another day.</span>';
       formEl.style.display = 'none';
       return;
     }
@@ -1145,9 +1198,12 @@
     var n = partySize();
     var q = quote(state.service, n);
     var payload = {
+      serviceId: state.service.id,
       service: state.service.name,
       place: PLACE_LABEL[state.service.place],
       trail: state.service.place === 'land' ? trailName() : '',
+      date: iso(state.date),
+      start: toMin(state.time),
       when: prettyDate(state.date) + ' at ' + state.time,
       price: q.label + (n > 1 ? ' · ' + money(q.total) + ' total' : ''),
       people: String(n),
@@ -1172,14 +1228,14 @@
         return r.text().then(function(t){
           var j = null;
           try { j = JSON.parse(t); } catch(e){}
-          return {status: r.status, ok: !!(r.ok && j && j.ok)};
+          return {status: r.status, ok: !!(r.ok && j && j.ok), data: j};
         });
       }).catch(function(){ return {status: 0, ok: false}; });
     }
 
     function attempt(i){
       return send().then(function(res){
-        if (res.ok || i >= 2) return res;
+        if (res.ok || res.status === 409 || i >= 2) return res;
         btn.textContent = 'Waking the server';
         return new Promise(function(done){ setTimeout(done, i === 0 ? 5000 : 12000); })
           .then(function(){ return attempt(i + 1); });
@@ -1189,13 +1245,24 @@
     attempt(0).then(function(res){
       btn.disabled = false;
       btn.textContent = original;
-      if (res.ok){ showConfirmed(payload, 'sent'); }
-      else { showConfirmed(payload, 'fallback', buildMailto(payload)); }
+      if (res.ok){
+        showConfirmed(payload, 'sent');
+        loadAvailability();
+      } else if (res.status === 409){
+        state.time = null;
+        slotsWrap.style.display = 'block';
+        slotRow.innerHTML = '<span style="font-size:.84rem;color:#E07A57">That time was taken while you were filling this in. Pick another time and send again.</span>';
+        formEl.style.display = 'none';
+        renderCal();
+        loadAvailability();
+      } else {
+        showConfirmed(payload, 'fallback', buildMailto(payload));
+      }
     });
   });
 
   document.getElementById('bkPeople').addEventListener('change', updateSummary);
-  buildPlaces(); buildChips(); buildTrails(); syncTrailStep(); renderCal(); syncPeople();
+  buildPlaces(); buildChips(); buildTrails(); syncTrailStep(); renderCal(); syncPeople(); loadAvailability();
 })();
 </script>
 </body>
