@@ -69,7 +69,7 @@ STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
 BASE_URL = os.environ.get("BASE_URL", "https://semvetawellness.com").rstrip("/")
 UPSTASH_URL = os.environ.get("UPSTASH_REDIS_REST_URL", "").strip()
 UPSTASH_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "").strip()
-BOOK_KEY = "semveta:bookings"
+BOOK_KEY = os.environ.get("BOOK_KEY", "semveta:bookings").strip()
 HOLD_MINUTES = 30
 
 # The sessions the site sells. The server owns duration, place and price so a
