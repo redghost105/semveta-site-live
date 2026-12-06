@@ -20,6 +20,8 @@ Environment (put these in .env, loaded by run.sh):
 """
 
 import datetime
+import hashlib
+import hmac
 import json
 import os
 import re
@@ -27,6 +29,7 @@ import smtplib
 import sys
 import threading
 import time
+import uuid
 import urllib.error
 import urllib.parse
 import urllib.request
@@ -60,6 +63,10 @@ SMTP_PASS = os.environ.get("SMTP_PASS", "").strip().replace(" ", "")
 BOOK_TO = os.environ.get("BOOK_TO", "semvetawellness@gmail.com").strip()
 PORT = int(os.environ.get("PORT", "4322"))
 ADMIN_KEY = os.environ.get("ADMIN_KEY", "").strip()
+STRIPE_SECRET = os.environ.get("STRIPE_SECRET", "").strip()
+STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
+BASE_URL = os.environ.get("BASE_URL", "https://semvetawellness.com").rstrip("/")
+HOLD_MINUTES = 30
 
 # The sessions the site sells. The server owns duration, place and price so a
 # booking can never be written with values the browser made up.
@@ -117,15 +124,15 @@ def telegram(text):
     return False
 
 
-def email(subject, body, reply_to=""):
-    """Send the booking by Gmail SMTP. Returns True on success."""
+def send_mail(to, subject, body, reply_to=""):
+    """Send one message by Gmail SMTP. Returns True on success."""
     if not (SMTP_USER and SMTP_PASS):
         log("email: not configured, skipped")
         return False
     msg = EmailMessage()
     msg["Subject"] = subject
     msg["From"] = formataddr(("Semveta Wellness", SMTP_USER))
-    msg["To"] = BOOK_TO
+    msg["To"] = to
     msg["Date"] = formatdate(localtime=True)
     if reply_to:
         msg["Reply-To"] = reply_to
@@ -140,6 +147,11 @@ def email(subject, body, reply_to=""):
     except Exception as e:  # noqa: BLE001
         log(f"email: failed {e}")
     return False
+
+
+def email(subject, body, reply_to=""):
+    """Send the booking notice to the business inbox."""
+    return send_mail(BOOK_TO, subject, body, reply_to=reply_to)
 
 
 def quote(sid, people):
@@ -186,10 +198,33 @@ def read_bookings():
     return out
 
 
+def read_raw():
+    """Every parseable line, including holds and legacy rows."""
+    out = []
+    try:
+        with BOOKINGS.open(encoding="utf-8") as f:
+            for line in f:
+                line = line.strip()
+                if not line:
+                    continue
+                try:
+                    out.append(json.loads(line))
+                except Exception:  # noqa: BLE001
+                    continue
+    except FileNotFoundError:
+        pass
+    return out
+
+
 def booked_intervals():
     """(date, start, end, place) for every stored booking."""
     out = []
+    now = time.time()
     for rec in read_bookings():
+        if rec.get("status") == "cancelled":
+            continue
+        if rec.get("status") == "pending" and float(rec.get("expires") or 0) < now:
+            continue
         svc = SERVICES.get(rec.get("serviceId"), {})
         dur = int(rec.get("dur") or svc.get("dur") or 60)
         start = int(rec["start"])
@@ -231,6 +266,137 @@ def compose(p):
     ])
 
 
+# ---------------------------------------------------------------- stripe
+
+def stripe_post(path, params):
+    body = urllib.parse.urlencode(params, doseq=True).encode()
+    req = urllib.request.Request(
+        "https://api.stripe.com/v1/" + path,
+        data=body,
+        headers={"Authorization": f"Bearer {STRIPE_SECRET}"},
+    )
+    with urllib.request.urlopen(req, timeout=30) as r:
+        return json.loads(r.read().decode())
+
+
+def verify_stripe_sig(payload, header):
+    """Check Stripe's t=..,v1=.. signature over the raw body."""
+    if not STRIPE_WEBHOOK_SECRET or not header:
+        return False
+    parts = {}
+    for chunk in header.split(","):
+        if "=" in chunk:
+            k, v = chunk.split("=", 1)
+            parts.setdefault(k.strip(), v.strip())
+    t, v1 = parts.get("t"), parts.get("v1")
+    if not t or not v1:
+        return False
+    signed = f"{t}.".encode() + payload
+    expected = hmac.new(STRIPE_WEBHOOK_SECRET.encode(), signed, hashlib.sha256).hexdigest()
+    return hmac.compare_digest(expected, v1)
+
+
+def update_booking(bid, **fields):
+    """Rewrite one record in place. Returns the updated record or None."""
+    with BOOK_LOCK:
+        recs = read_raw()
+        found = None
+        for rec in recs:
+            if rec.get("id") == bid:
+                rec.update(fields)
+                found = rec
+                break
+        if found is None:
+            return None
+        with BOOKINGS.open("w", encoding="utf-8") as f:
+            for rec in recs:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    return found
+
+
+def confirmation(rec):
+    """What the client receives once a payment clears."""
+    lines = [
+        "You are booked. Thank you.",
+        "",
+        f"Session:  {rec['service']}",
+        f"When:     {rec['when']} (Mountain Standard Time)",
+        f"Where:    {rec['place']}" + (f" · {rec['trail']}" if rec.get("trail") else ""),
+        f"People:   {rec.get('people') or '1'}",
+        f"Paid:     {rec.get('price') or ''}",
+        "",
+    ]
+    if rec.get("placeKey") == "studio":
+        lines += ["The studio is at 1485 W State Route 89A, Suite 5, Sedona.",
+                  "Park in front and come in. Everything happens fully clothed, on a heated table."]
+    elif rec.get("placeKey") == "land":
+        lines += ["I will send the trailhead and a pin the day before, along with what to bring.",
+                  "We go in most weather. If a trail closes, we move to another permitted area or reschedule."]
+    else:
+        lines += ["I will send the video link before we meet. Find a quiet room and headphones."]
+    lines += [
+        "",
+        "Cancel or move up to 24 hours ahead at no cost. Inside 24 hours, half the session is charged.",
+        "",
+        "Semveta Wellness",
+        "semvetawellness@gmail.com · (928) 224-8272",
+    ]
+    return "\n".join(lines)
+
+
+# ---------------------------------------------------------------- validation
+
+def build_clean(payload):
+    """Validate a booking payload. Returns (clean, None) or (None, (code, msg))."""
+    sid = str(payload.get("serviceId", "")).strip()
+    svc = SERVICES.get(sid)
+    date = str(payload.get("date", "")).strip()
+    try:
+        start = int(payload.get("start"))
+    except (TypeError, ValueError):
+        start = -1
+    try:
+        people = max(1, min(10, int(payload.get("people") or 1)))
+    except (TypeError, ValueError):
+        people = 1
+
+    if not svc:
+        return None, (400, "unknown session")
+    if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
+        return None, (400, "missing date")
+    if not (0 <= start <= 24 * 60):
+        return None, (400, "missing time")
+
+    clean = {}
+    for k in ("trail", "pref", "name", "email", "phone", "note"):
+        v = payload.get(k, "")
+        if not isinstance(v, str):
+            v = str(v)
+        clean[k] = v.strip()[:600]
+
+    if not clean["name"] or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", clean["email"]):
+        return None, (400, "name and email required")
+
+    dur = svc["dur"]
+    place = svc["place"]
+    total = quote(sid, people)
+    clean.update({
+        "serviceId": sid,
+        "service": svc["name"],
+        "place": PLACE_LABEL[place],
+        "placeKey": place,
+        "date": date,
+        "start": start,
+        "dur": dur,
+        "when": when_text(date, start),
+        "people": str(people),
+        "price": f"${total:,}",
+        "total": total,
+        "sentAt": str(payload.get("sentAt", ""))[:60],
+    })
+    return clean, None
+
+
 # ---------------------------------------------------------------- handler
 
 class Handler(SimpleHTTPRequestHandler):
@@ -263,12 +429,30 @@ class Handler(SimpleHTTPRequestHandler):
                 ],
                 "buffer": BUFFER,
             })
+        if path == "/api/booking":
+            qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
+            bid = (qs.get("id") or [""])[0]
+            rec = next((r for r in read_raw() if r.get("id") == bid), None)
+            if not rec:
+                return self._json(404, {"ok": False, "error": "unknown booking"})
+            return self._json(200, {
+                "ok": True,
+                "status": rec.get("status", "confirmed"),
+                "service": rec.get("service", ""),
+                "when": rec.get("when", ""),
+                "place": rec.get("place", ""),
+                "trail": rec.get("trail", ""),
+                "people": rec.get("people", "1"),
+                "price": rec.get("price", ""),
+            })
         if path == "/api/health":
             return self._json(200, {
                 "ok": True,
                 "telegram": bool(TG_BOT_TOKEN and TG_CHAT_ID),
                 "email": bool(SMTP_USER and SMTP_PASS),
                 "book_to": BOOK_TO,
+                "payments": bool(STRIPE_SECRET),
+                "webhook": bool(STRIPE_WEBHOOK_SECRET),
                 "bookings_file": str(BOOKINGS),
             })
         if self._blocked(path):
@@ -296,7 +480,7 @@ class Handler(SimpleHTTPRequestHandler):
         start = body.get("start")
         keep, dropped = [], 0
         with BOOK_LOCK:
-            for rec in read_bookings():
+            for rec in read_raw():
                 if date and rec.get("date") == date and (start is None or int(rec.get("start", -1)) == int(start)):
                     dropped += 1
                     continue
@@ -307,78 +491,43 @@ class Handler(SimpleHTTPRequestHandler):
         log(f"release: dropped {dropped}")
         return self._json(200, {"ok": True, "released": dropped, "remaining": len(keep)})
 
-    def do_POST(self):
-        path = urllib.parse.urlparse(self.path).path
-        if path == "/api/release":
-            return self.release()
-        if path != "/api/book":
-            return self._json(404, {"ok": False, "error": "not found"})
-
+    def _read_json(self):
         try:
             length = int(self.headers.get("Content-Length", "0"))
         except ValueError:
             length = 0
         if length <= 0 or length > 65536:
-            return self._json(400, {"ok": False, "error": "bad length"})
-
+            return None
         try:
-            payload = json.loads(self.rfile.read(length).decode("utf-8"))
+            return json.loads(self.rfile.read(length).decode("utf-8"))
         except Exception:  # noqa: BLE001
+            return None
+
+    def do_POST(self):
+        path = urllib.parse.urlparse(self.path).path
+        if path == "/api/release":
+            return self.release()
+        if path == "/api/stripe/webhook":
+            return self.stripe_webhook()
+        if path == "/api/checkout":
+            return self.checkout()
+        if path != "/api/book":
+            return self._json(404, {"ok": False, "error": "not found"})
+
+        payload = self._read_json()
+        if payload is None:
             return self._json(400, {"ok": False, "error": "bad json"})
-
-        sid = str(payload.get("serviceId", "")).strip()
-        svc = SERVICES.get(sid)
-        date = str(payload.get("date", "")).strip()
-        try:
-            start = int(payload.get("start"))
-        except (TypeError, ValueError):
-            start = -1
-        try:
-            people = max(1, min(10, int(payload.get("people") or 1)))
-        except (TypeError, ValueError):
-            people = 1
-
-        if not svc:
-            return self._json(400, {"ok": False, "error": "unknown session"})
-        if not re.match(r"^\d{4}-\d{2}-\d{2}$", date):
-            return self._json(400, {"ok": False, "error": "missing date"})
-        if not (0 <= start <= 24 * 60):
-            return self._json(400, {"ok": False, "error": "missing time"})
-
-        clean = {}
-        for k in ("trail", "pref", "name", "email", "phone", "note"):
-            v = payload.get(k, "")
-            if not isinstance(v, str):
-                v = str(v)
-            clean[k] = v.strip()[:600]
-
-        if not clean["name"] or not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", clean["email"]):
-            return self._json(400, {"ok": False, "error": "name and email required"})
-
-        dur = svc["dur"]
-        place = svc["place"]
-        total = quote(sid, people)
-        clean.update({
-            "serviceId": sid,
-            "service": svc["name"],
-            "place": PLACE_LABEL[place],
-            "placeKey": place,
-            "date": date,
-            "start": start,
-            "dur": dur,
-            "when": when_text(date, start),
-            "people": str(people),
-            "price": f"${total:,}",
-            "total": total,
-            "sentAt": str(payload.get("sentAt", ""))[:60],
-        })
+        clean, err = build_clean(payload)
+        if err:
+            return self._json(err[0], {"ok": False, "error": err[1]})
 
         with BOOK_LOCK:
-            if clash(date, start, dur, place):
-                log(f"booking: refused, {date} {start} is taken")
+            if clash(clean["date"], clean["start"], clean["dur"], clean["placeKey"]):
+                log(f"booking: refused, {clean['date']} {clean['start']} is taken")
                 return self._json(409, {"ok": False, "error": "that time was just booked"})
 
-            record = dict(clean, receivedAt=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+            record = dict(clean, status="confirmed",
+                          receivedAt=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
             log("booking: " + json.dumps(record, ensure_ascii=False))
             try:
                 with BOOKINGS.open("a", encoding="utf-8") as f:
@@ -392,9 +541,92 @@ class Handler(SimpleHTTPRequestHandler):
         mail_ok = email(subject, body, reply_to=clean["email"])
 
         if not (tg_ok or mail_ok):
-            # Nothing reached a human. Tell the page to fall back to email.
             return self._json(503, {"ok": False, "error": "no delivery channel available"})
         return self._json(200, {"ok": True, "telegram": tg_ok, "email": mail_ok})
+
+    def checkout(self):
+        """Hold the slot for 30 minutes and send the client to Stripe."""
+        if not STRIPE_SECRET:
+            return self._json(503, {"ok": False, "error": "payments are not configured"})
+        payload = self._read_json()
+        if payload is None:
+            return self._json(400, {"ok": False, "error": "bad json"})
+        clean, err = build_clean(payload)
+        if err:
+            return self._json(err[0], {"ok": False, "error": err[1]})
+
+        bid = uuid.uuid4().hex[:16]
+        with BOOK_LOCK:
+            if clash(clean["date"], clean["start"], clean["dur"], clean["placeKey"]):
+                log(f"checkout: refused, {clean['date']} {clean['start']} is taken")
+                return self._json(409, {"ok": False, "error": "that time was just booked"})
+            record = dict(clean, id=bid, status="pending",
+                          expires=time.time() + HOLD_MINUTES * 60,
+                          receivedAt=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
+            with BOOKINGS.open("a", encoding="utf-8") as f:
+                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+        log(f"checkout: hold {bid} for {clean['date']} {clean['start']}")
+
+        title = f"{clean['service']} · {clean['dur']} min"
+        where = clean["place"] + (f", {clean['trail']}" if clean.get("trail") else "")
+        params = {
+            "mode": "payment",
+            "success_url": f"{BASE_URL}/?paid={bid}",
+            "cancel_url": f"{BASE_URL}/?cancelled={bid}",
+            "customer_email": clean["email"],
+            "client_reference_id": bid,
+            "expires_at": int(time.time()) + HOLD_MINUTES * 60,
+            "metadata[booking_id]": bid,
+            "payment_intent_data[metadata][booking_id]": bid,
+            "payment_intent_data[description]": f"{title}, {clean['when']}",
+            "line_items[0][quantity]": 1,
+            "line_items[0][price_data][currency]": "usd",
+            "line_items[0][price_data][unit_amount]": clean["total"] * 100,
+            "line_items[0][price_data][product_data][name]": title,
+            "line_items[0][price_data][product_data][description]":
+                f"{clean['when']} · {where} · {clean['people']} person(s)",
+        }
+        try:
+            session = stripe_post("checkout/sessions", params)
+        except Exception as e:  # noqa: BLE001
+            log(f"stripe: checkout failed {e}")
+            update_booking(bid, status="cancelled")
+            return self._json(502, {"ok": False, "error": "card processor unreachable"})
+
+        return self._json(200, {"ok": True, "id": bid, "url": session["url"]})
+
+    def stripe_webhook(self):
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+        except ValueError:
+            length = 0
+        payload = self.rfile.read(length) if length else b""
+        if not verify_stripe_sig(payload, self.headers.get("Stripe-Signature", "")):
+            log("stripe: bad signature")
+            return self._json(400, {"ok": False, "error": "bad signature"})
+        try:
+            event = json.loads(payload.decode("utf-8"))
+        except Exception:  # noqa: BLE001
+            return self._json(400, {"ok": False, "error": "bad json"})
+
+        kind = event.get("type", "")
+        obj = (event.get("data") or {}).get("object") or {}
+        bid = (obj.get("metadata") or {}).get("booking_id") or obj.get("client_reference_id") or ""
+        log(f"stripe: {kind} {bid}")
+
+        if kind == "checkout.session.completed" and bid:
+            rec = update_booking(bid, status="paid",
+                                 paidAt=time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+                                 sessionId=obj.get("id", ""),
+                                 amountTotal=obj.get("amount_total"))
+            if rec:
+                telegram("PAID booking\n\n" + compose(rec))
+                send_mail(rec["email"],
+                          f"Your session is booked: {rec['when']}",
+                          confirmation(rec))
+        elif kind == "checkout.session.expired" and bid:
+            update_booking(bid, status="cancelled")
+        return self._json(200, {"received": True})
 
 
 # ---------------------------------------------------------------- cli

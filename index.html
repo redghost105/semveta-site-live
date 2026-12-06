@@ -678,7 +678,7 @@
             <textarea class="inp" id="bkNote" placeholder="Anything I should know? Injuries, pregnancy, recent surgery, or what you would like to work on."></textarea>
             <div class="summary" id="summary"></div>
             <button class="btn btn-solid" type="submit" style="justify-self:start">Request this time</button>
-            <div class="cal-note">This sends your request by email. Nothing is charged now, and this page stores nothing.</div>
+            <div class="cal-note">Payment is taken by Stripe on their own secure page. Card details never touch this site.</div>
           </form>
 
           <div class="confirmed" id="confirmed">
@@ -1142,6 +1142,8 @@
     if (!state.date || !state.time) { sumEl.textContent=''; return; }
     var n = partySize(), q = quote(state.service, n);
     var who = n === 1 ? '1 person' : n + ' people';
+    var payBtn = formEl.querySelector('button[type="submit"]');
+    if (payBtn) payBtn.textContent = 'Pay ' + money(q.total) + ' and book';
     sumEl.innerHTML = '<b>' + state.service.name + '</b> · ' + prettyDate(state.date) + ' at ' + state.time +
                       ' · ' + PLACE_LABEL[state.service.place] +
                       (state.service.place === 'land' ? ' · ' + trailName() : '') + '<br>' + who + ' · ' + q.label +
@@ -1170,14 +1172,24 @@
   }
 
   function showConfirmed(payload, mode, link){
-    document.getElementById('confTitle').textContent = mode === 'sent' ? 'Request sent' : 'Request ready to send';
-    document.getElementById('confDet').innerHTML =
-      '<b>' + payload.service + '</b><br>' + payload.when + ' · ' + payload.place +
-      (payload.trail ? ' · ' + payload.trail : '') + '<br>' +
-      payload.price + ' · ' + payload.people + (payload.people === '1' ? ' person' : ' people') + '<br>' +
-      payload.name + ' · ' + payload.email + (payload.phone ? ' · ' + payload.phone : '') +
-      '<br>Reach me by ' + payload.pref.toLowerCase();
-    if (mode === 'sent'){
+    var people = payload.people === '1' ? '1 person' : payload.people + ' people';
+    document.getElementById('confTitle').textContent =
+      mode === 'paid' ? 'Payment received' :
+      mode === 'sent' ? 'Request sent' : 'Request ready to send';
+
+    var det = '<b>' + payload.service + '</b><br>' + payload.when + ' · ' + payload.place +
+              (payload.trail ? ' · ' + payload.trail : '') + '<br>' +
+              payload.price + ' · ' + people;
+    if (mode !== 'paid' && payload.name){
+      det += '<br>' + payload.name + ' · ' + payload.email + (payload.phone ? ' · ' + payload.phone : '') +
+             '<br>Reach me by ' + String(payload.pref).toLowerCase();
+    }
+    document.getElementById('confDet').innerHTML = det;
+
+    if (mode === 'paid'){
+      document.getElementById('mailtoWrap').innerHTML = '';
+      document.getElementById('confNote').innerHTML = 'You are booked and paid in full. A confirmation is on its way to your inbox. If it does not arrive, write to semvetawellness@gmail.com.';
+    } else if (mode === 'sent'){
       document.getElementById('mailtoWrap').innerHTML = '';
       document.getElementById('confNote').innerHTML = 'Your request is with Matthew now. He confirms every request personally, usually within a day.';
     } else {
@@ -1223,8 +1235,8 @@
     btn.disabled = true;
     btn.textContent = 'Sending';
 
-    function send(){
-      return fetch('/api/book', {
+    function postJSON(url){
+      return fetch(url, {
         method: 'POST',
         headers: {'Content-Type': 'application/json'},
         body: JSON.stringify(payload)
@@ -1234,39 +1246,67 @@
           try { j = JSON.parse(t); } catch(e){}
           return {status: r.status, ok: !!(r.ok && j && j.ok), data: j};
         });
-      }).catch(function(){ return {status: 0, ok: false}; });
+      }).catch(function(){ return {status: 0, ok: false, data: null}; });
     }
 
-    function attempt(i){
-      return send().then(function(res){
-        if (res.ok || res.status === 409 || i >= 2) return res;
-        btn.textContent = 'Waking the server';
-        return new Promise(function(done){ setTimeout(done, i === 0 ? 5000 : 12000); })
-          .then(function(){ return attempt(i + 1); });
-      });
+    function slotTaken(){
+      state.time = null;
+      slotsWrap.style.display = 'block';
+      slotRow.innerHTML = '<span style="font-size:.84rem;color:#E07A57">That time was taken while you were filling this in. Pick another time and send again.</span>';
+      formEl.style.display = 'none';
+      renderCal();
+      loadAvailability();
     }
 
-    attempt(0).then(function(res){
+    function finish(res){
       btn.disabled = false;
       btn.textContent = original;
-      if (res.ok){
-        showConfirmed(payload, 'sent');
-        loadAvailability();
-      } else if (res.status === 409){
-        state.time = null;
-        slotsWrap.style.display = 'block';
-        slotRow.innerHTML = '<span style="font-size:.84rem;color:#E07A57">That time was taken while you were filling this in. Pick another time and send again.</span>';
-        formEl.style.display = 'none';
-        renderCal();
-        loadAvailability();
-      } else {
-        showConfirmed(payload, 'fallback', buildMailto(payload));
+      if (res.ok){ showConfirmed(payload, 'sent'); loadAvailability(); }
+      else if (res.status === 409){ slotTaken(); }
+      else { showConfirmed(payload, 'fallback', buildMailto(payload)); }
+    }
+
+    btn.disabled = true;
+    btn.textContent = 'Opening secure checkout';
+
+    postJSON('/api/checkout').then(function(res){
+      if (res.ok && res.data && res.data.url){
+        window.location.href = res.data.url;
+        return;
       }
+      if (res.status === 409){ finish(res); return; }
+      // Payments not switched on yet, or the processor is down: fall back to a request.
+      btn.textContent = 'Sending';
+      postJSON('/api/book').then(finish);
     });
   });
 
   document.getElementById('bkPeople').addEventListener('change', updateSummary);
   buildPlaces(); buildChips(); buildTrails(); syncTrailStep(); renderCal(); syncPeople(); loadAvailability();
+
+  (function handleReturn(){
+    var qs = new URLSearchParams(location.search);
+    var paid = qs.get('paid');
+    if (paid){
+      fetch('/api/booking?id=' + encodeURIComponent(paid), {cache: 'no-store'})
+        .then(function(r){ return r.json(); })
+        .then(function(j){
+          if (!j || !j.ok) return;
+          showConfirmed({service: j.service, when: j.when, place: j.place, trail: j.trail,
+                         price: j.price, people: j.people}, 'paid');
+          loadAvailability();
+          var b = document.getElementById('book');
+          if (b) b.scrollIntoView({behavior: 'smooth'});
+        })
+        .catch(function(){});
+    }
+    if (qs.get('cancelled')){
+      slotsWrap.style.display = 'block';
+      slotRow.innerHTML = '<span style="font-size:.84rem;color:var(--muted)">Checkout closed before paying. Nothing was charged and the time was released.</span>';
+      loadAvailability();
+      history.replaceState(null, '', location.pathname);
+    }
+  })();
 })();
 </script>
 </body>
