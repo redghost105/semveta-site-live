@@ -40,6 +40,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 BOOKINGS = ROOT / "bookings.jsonl"
+ENV_PATH = ROOT / ".env"
 
 def load_env(path):
     """Read simple KEY=value lines so the server works however it is started."""
@@ -66,6 +67,9 @@ ADMIN_KEY = os.environ.get("ADMIN_KEY", "").strip()
 STRIPE_SECRET = os.environ.get("STRIPE_SECRET", "").strip()
 STRIPE_WEBHOOK_SECRET = os.environ.get("STRIPE_WEBHOOK_SECRET", "").strip()
 BASE_URL = os.environ.get("BASE_URL", "https://semvetawellness.com").rstrip("/")
+UPSTASH_URL = os.environ.get("UPSTASH_REDIS_REST_URL", "").strip()
+UPSTASH_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "").strip()
+BOOK_KEY = "semveta:bookings"
 HOLD_MINUTES = 30
 
 # The sessions the site sells. The server owns duration, place and price so a
@@ -179,27 +183,27 @@ def when_text(date, start):
     return f"{DOW[day.weekday()]}, {MONTHS[m - 1]} {d} at {hour}:{mm:02d} {ampm}"
 
 
-def read_bookings():
-    out = []
-    try:
-        with BOOKINGS.open(encoding="utf-8") as f:
-            for line in f:
-                line = line.strip()
-                if not line:
-                    continue
-                try:
-                    rec = json.loads(line)
-                except Exception:  # noqa: BLE001
-                    continue
-                if rec.get("date") and isinstance(rec.get("start"), int):
-                    out.append(rec)
-    except FileNotFoundError:
-        pass
-    return out
+def redis_call(*parts):
+    """One REST command against Upstash. Raises on any failure."""
+    req = urllib.request.Request(
+        UPSTASH_URL,
+        data=json.dumps(list(parts)).encode("utf-8"),
+        headers={"Authorization": "Bearer " + UPSTASH_TOKEN,
+                 "Content-Type": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=20) as r:
+        body = json.loads(r.read().decode())
+    if "error" in body:
+        raise RuntimeError(body["error"])
+    return body.get("result")
 
 
-def read_raw():
-    """Every parseable line, including holds and legacy rows."""
+def store_ready():
+    return bool(UPSTASH_URL and UPSTASH_TOKEN)
+
+
+def read_file_records():
     out = []
     try:
         with BOOKINGS.open(encoding="utf-8") as f:
@@ -214,6 +218,58 @@ def read_raw():
     except FileNotFoundError:
         pass
     return out
+
+
+def store_read():
+    """The booking ledger. Redis when configured, the local file otherwise."""
+    if store_ready():
+        try:
+            raw = redis_call("GET", BOOK_KEY)
+            if raw:
+                data = json.loads(raw)
+                if isinstance(data, list):
+                    return data
+            # First run against an empty key: seed from whatever the file holds.
+            seed = read_file_records()
+            if seed:
+                store_write(seed)
+            return seed
+        except Exception as e:  # noqa: BLE001
+            log(f"redis: read failed, using file ({e})")
+    return read_file_records()
+
+
+def store_write(records):
+    """Persist the whole ledger. Returns True when Redis holds it."""
+    if store_ready():
+        try:
+            redis_call("SET", BOOK_KEY, json.dumps(records, ensure_ascii=False))
+            return True
+        except Exception as e:  # noqa: BLE001
+            log(f"redis: write failed, falling back to file ({e})")
+    try:
+        with BOOKINGS.open("w", encoding="utf-8") as f:
+            for rec in records:
+                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+    except Exception as e:  # noqa: BLE001
+        log(f"store: file write failed ({e})")
+    return False
+
+
+def append_record(rec):
+    records = store_read()
+    records.append(rec)
+    return store_write(records)
+
+
+def read_bookings():
+    return [r for r in store_read()
+            if r.get("date") and isinstance(r.get("start"), int)]
+
+
+def read_raw():
+    """Every record, including holds and legacy rows."""
+    return store_read()
 
 
 def booked_intervals():
@@ -308,9 +364,7 @@ def update_booking(bid, **fields):
                 break
         if found is None:
             return None
-        with BOOKINGS.open("w", encoding="utf-8") as f:
-            for rec in recs:
-                f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+        store_write(recs)
     return found
 
 
@@ -429,6 +483,10 @@ class Handler(SimpleHTTPRequestHandler):
                 ],
                 "buffer": BUFFER,
             })
+        if path == "/setup":
+            return self.setup_page(None)
+        if path == "/setup-email":
+            return self.setup_email(None)
         if path == "/api/booking":
             qs = urllib.parse.parse_qs(urllib.parse.urlparse(self.path).query)
             bid = (qs.get("id") or [""])[0]
@@ -453,6 +511,7 @@ class Handler(SimpleHTTPRequestHandler):
                 "book_to": BOOK_TO,
                 "payments": bool(STRIPE_SECRET),
                 "webhook": bool(STRIPE_WEBHOOK_SECRET),
+                "storage": "redis" if store_ready() else "file",
                 "bookings_file": str(BOOKINGS),
             })
         if self._blocked(path):
@@ -485,11 +544,127 @@ class Handler(SimpleHTTPRequestHandler):
                     dropped += 1
                     continue
                 keep.append(rec)
-            with BOOKINGS.open("w", encoding="utf-8") as f:
-                for rec in keep:
-                    f.write(json.dumps(rec, ensure_ascii=False) + "\n")
+            store_write(keep)
         log(f"release: dropped {dropped}")
         return self._json(200, {"ok": True, "released": dropped, "remaining": len(keep)})
+
+    def setup_page(self, payload):
+        """Loopback-only: Gmail password and Upstash connection, all in one form."""
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            return self._json(404, {"ok": False, "error": "not found"})
+
+        fields = (("smtp", "SMTP_PASS", True),
+                  ("redis_url", "UPSTASH_REDIS_REST_URL", False),
+                  ("redis_token", "UPSTASH_REDIS_REST_TOKEN", False))
+
+        if payload is not None:
+            text = ENV_PATH.read_text(encoding="utf-8") if ENV_PATH.exists() else ""
+            lines = text.splitlines()
+            saved = []
+            for form_key, env_key, squash in fields:
+                value = str(payload.get(form_key, "")).strip()
+                if squash:
+                    value = value.replace(" ", "")
+                if not value:
+                    continue
+                lines = [ln for ln in lines if not ln.startswith(env_key + "=")]
+                lines.append(env_key + "=" + value)
+                globals()[env_key] = value
+                saved.append(env_key)
+            ENV_PATH.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+            log(f"setup: wrote {saved}")
+            return self._json(200, {"ok": True, "saved": saved})
+
+        page = """<!doctype html><meta charset="utf-8"><title>Semveta secrets</title>
+<style>body{background:#0d0b0a;color:#efe7dd;font:16px/1.6 Georgia,serif;margin:0;padding:40px 20px}
+form{background:#161311;border:1px solid #2a2422;padding:30px;border-radius:14px;
+width:min(520px,100%);margin:0 auto}h1{font-size:1.15rem;font-weight:normal;margin:0 0 4px}
+p{color:#a99e93;font-size:.86rem;margin:0 0 20px}label{display:block;font-size:.72rem;
+letter-spacing:.14em;text-transform:uppercase;color:#8c8177;margin:16px 0 6px}
+input{width:100%;box-sizing:border-box;background:#0d0b0a;border:1px solid #3a322e;color:#efe7dd;
+padding:11px;border-radius:8px;font:inherit;font-size:.92rem}
+button{margin-top:22px;width:100%;background:#c8693f;border:0;color:#0d0b0a;padding:12px;
+border-radius:8px;font:inherit;cursor:pointer}#m{margin-top:14px;font-size:.85rem;color:#8fbf7f}
+.empty{opacity:.35}</style>
+<form id="f"><h1>Local secrets</h1>
+<p>Only reachable from this machine. Empty fields are left alone.</p>
+<label>Gmail app password for semvetawellness@gmail.com</label>
+<input name="smtp" type="password" autocomplete="off" placeholder="abcd efgh ijkl mnop">
+<label>Upstash REST URL</label>
+<input name="redis_url" type="text" autocomplete="off" placeholder="https://xxx.upstash.io">
+<label>Upstash REST token</label>
+<input name="redis_token" type="password" autocomplete="off" placeholder="AXxx...">
+<button type="submit">Save</button><div id="m"></div></form>
+<script>
+document.getElementById('f').onsubmit = async function(e){
+  e.preventDefault();
+  const f = new FormData(e.target), body = {};
+  for (const [k,v] of f.entries()) body[k] = v;
+  const r = await fetch('/setup', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify(body)});
+  const j = await r.json();
+  document.getElementById('m').textContent = j.ok
+    ? 'Saved: ' + (j.saved.length ? j.saved.join(', ') : 'nothing new')
+    : (j.error || 'Failed.');
+};
+</script>"""
+        body = page.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
+
+    def setup_email(self, payload):
+        """Loopback-only: take the Gmail app password and write it to .env."""
+        if self.client_address[0] not in ("127.0.0.1", "::1"):
+            return self._json(404, {"ok": False, "error": "not found"})
+        if payload is not None:
+            pw = str(payload.get("password", "")).replace(" ", "").strip()
+            if len(pw) < 12:
+                return self._json(400, {"ok": False, "error": "that does not look like an app password"})
+            env = ENV_PATH
+            text = env.read_text(encoding="utf-8") if env.exists() else ""
+            lines = [ln for ln in text.splitlines() if not ln.startswith("SMTP_PASS=")]
+            lines.append("SMTP_PASS=" + pw)
+            env.write_text("\n".join(lines).rstrip() + "\n", encoding="utf-8")
+            globals()["SMTP_PASS"] = pw
+            log("setup: SMTP_PASS saved from loopback form")
+            return self._json(200, {"ok": True, "length": len(pw)})
+
+        page = """<!doctype html><meta charset="utf-8"><title>Semveta email setup</title>
+<style>body{background:#0d0b0a;color:#efe7dd;font:16px/1.6 Georgia,serif;display:grid;
+place-items:center;min-height:100vh;margin:0}form{background:#161311;border:1px solid #2a2422;
+padding:32px;border-radius:14px;width:min(460px,90vw)}h1{font-size:1.2rem;font-weight:normal;
+margin:0 0 6px}p{color:#a99e93;font-size:.9rem;margin:0 0 22px}input{width:100%;box-sizing:border-box;
+background:#0d0b0a;border:1px solid #3a322e;color:#efe7dd;padding:12px;border-radius:8px;
+font:inherit;letter-spacing:.08em}button{margin-top:16px;width:100%;background:#c8693f;border:0;
+color:#0d0b0a;padding:12px;border-radius:8px;font:inherit;cursor:pointer}#m{margin-top:14px;
+font-size:.85rem;color:#8fbf7f}</style>
+<form id="f"><h1>Gmail app password</h1>
+<p>For semvetawellness@gmail.com. Spaces are fine, they get stripped. This page only exists on
+your own machine.</p>
+<input id="p" type="password" autocomplete="off" placeholder="abcd efgh ijkl mnop">
+<button type="submit">Save to .env</button><div id="m"></div></form>
+<script>
+document.getElementById('f').onsubmit = async function(e){
+  e.preventDefault();
+  const p = document.getElementById('p').value;
+  const r = await fetch('/setup-email', {method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({password: p})});
+  const j = await r.json();
+  document.getElementById('m').textContent = j.ok ? 'Saved. ' + j.length + ' characters stored.' : (j.error || 'Failed.');
+  if (j.ok) document.getElementById('p').value = '';
+};
+</script>"""
+        body = page.encode("utf-8")
+        self.send_response(200)
+        self.send_header("Content-Type", "text/html; charset=utf-8")
+        self.send_header("Content-Length", str(len(body)))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+        self.wfile.write(body)
 
     def _read_json(self):
         try:
@@ -507,6 +682,10 @@ class Handler(SimpleHTTPRequestHandler):
         path = urllib.parse.urlparse(self.path).path
         if path == "/api/release":
             return self.release()
+        if path == "/setup":
+            return self.setup_page(self._read_json())
+        if path == "/setup-email":
+            return self.setup_email(self._read_json())
         if path == "/api/stripe/webhook":
             return self.stripe_webhook()
         if path == "/api/checkout":
@@ -529,11 +708,7 @@ class Handler(SimpleHTTPRequestHandler):
             record = dict(clean, status="confirmed",
                           receivedAt=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
             log("booking: " + json.dumps(record, ensure_ascii=False))
-            try:
-                with BOOKINGS.open("a", encoding="utf-8") as f:
-                    f.write(json.dumps(record, ensure_ascii=False) + "\n")
-            except Exception as e:  # noqa: BLE001
-                log(f"store: failed {e}")
+            append_record(record)
 
         body = compose(clean)
         subject = f"Booking: {clean['service']}, {clean['when']}"
@@ -563,8 +738,7 @@ class Handler(SimpleHTTPRequestHandler):
             record = dict(clean, id=bid, status="pending",
                           expires=time.time() + HOLD_MINUTES * 60,
                           receivedAt=time.strftime("%Y-%m-%dT%H:%M:%S%z"))
-            with BOOKINGS.open("a", encoding="utf-8") as f:
-                f.write(json.dumps(record, ensure_ascii=False) + "\n")
+            append_record(record)
         log(f"checkout: hold {bid} for {clean['date']} {clean['start']}")
 
         title = f"{clean['service']} · {clean['dur']} min"
