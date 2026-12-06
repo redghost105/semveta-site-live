@@ -1097,7 +1097,7 @@
   function buildMailto(payload){
     var body = [
       'Session: ' + payload.service,
-      'Where: ' + payload.place,
+      'Where: ' + payload.place + (payload.trail ? ' (' + payload.trail + ')' : ''),
       'When: ' + payload.when + ' (Arizona time)',
       'Price: ' + payload.price,
       '',
@@ -1122,10 +1122,10 @@
       '<br>Reach me by ' + payload.pref.toLowerCase();
     if (mode === 'sent'){
       document.getElementById('mailtoWrap').innerHTML = '';
-      document.getElementById('confNote').innerHTML = 'Matthew has it, by email and phone alert. You will hear back within a day, usually sooner.';
+      document.getElementById('confNote').innerHTML = 'Your request is with Matthew now. He confirms every request personally, usually within a day.';
     } else {
-      document.getElementById('mailtoWrap').innerHTML = '<a href="' + link + '">Open the email again</a>';
-      document.getElementById('confNote').innerHTML = 'The booking service did not answer, so your email app was opened with the details instead. Nothing is lost.';
+      document.getElementById('mailtoWrap').innerHTML = '<a href="' + link + '">Send it by email instead</a>';
+      document.getElementById('confNote').innerHTML = 'The booking did not reach the server, so nothing has been sent yet. Use the link above to send the same details by email.';
     }
     document.getElementById('confirmed').classList.add('on');
     formEl.style.display = 'none';
@@ -1163,24 +1163,34 @@
     btn.disabled = true;
     btn.textContent = 'Sending';
 
-    fetch('/api/book', {
-      method: 'POST',
-      headers: {'Content-Type': 'application/json'},
-      body: JSON.stringify(payload)
-    }).then(function(r){
-      return r.json().then(function(j){ return {ok: r.ok && j && j.ok}; });
-    }).catch(function(){
-      return {ok: false};
-    }).then(function(res){
+    function send(){
+      return fetch('/api/book', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify(payload)
+      }).then(function(r){
+        return r.text().then(function(t){
+          var j = null;
+          try { j = JSON.parse(t); } catch(e){}
+          return {status: r.status, ok: !!(r.ok && j && j.ok)};
+        });
+      }).catch(function(){ return {status: 0, ok: false}; });
+    }
+
+    function attempt(i){
+      return send().then(function(res){
+        if (res.ok || i >= 2) return res;
+        btn.textContent = 'Waking the server';
+        return new Promise(function(done){ setTimeout(done, i === 0 ? 5000 : 12000); })
+          .then(function(){ return attempt(i + 1); });
+      });
+    }
+
+    attempt(0).then(function(res){
       btn.disabled = false;
       btn.textContent = original;
-      if (res.ok){
-        showConfirmed(payload, 'sent');
-      } else {
-        var link = buildMailto(payload);
-        showConfirmed(payload, 'fallback', link);
-        window.location.href = link;
-      }
+      if (res.ok){ showConfirmed(payload, 'sent'); }
+      else { showConfirmed(payload, 'fallback', buildMailto(payload)); }
     });
   });
 

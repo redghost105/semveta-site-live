@@ -36,6 +36,21 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 BOOKINGS = ROOT / "bookings.jsonl"
 
+def load_env(path):
+    """Read simple KEY=value lines so the server works however it is started."""
+    try:
+        for line in path.read_text().splitlines():
+            line = line.strip()
+            if not line or line.startswith("#") or "=" not in line:
+                continue
+            key, value = line.split("=", 1)
+            os.environ.setdefault(key.strip(), value.strip())
+    except FileNotFoundError:
+        pass
+
+
+load_env(ROOT / ".env")
+
 TG_BOT_TOKEN = os.environ.get("TG_BOT_TOKEN", "").strip()
 TG_CHAT_ID = os.environ.get("TG_CHAT_ID", "").strip()
 SMTP_USER = os.environ.get("SMTP_USER", "").strip()
