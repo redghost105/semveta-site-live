@@ -359,7 +359,7 @@
         <span class="line">Sound, stillness,</span>
         <span class="line"><em>and stone.</em></span>
       </h1>
-      <p class="lede reveal" style="--d:.16s">Energy healing and singing bowl sessions, in a quiet studio on West 89A or out on the red rock itself. One hour is usually enough to remember what rested feels like.</p>
+      <p class="lede reveal" style="--d:.16s">Energy healing and singing bowl sessions, in a quiet studio on West 89A or out on the red rock itself. One to two hours is usually enough to remember what rested feels like.</p>
       <div class="hero-actions reveal" style="--d:.24s">
         <a class="btn btn-solid" href="#book">Book a session</a>
         <a class="btn btn-ghost" href="#sessions">See sessions &amp; prices</a>
@@ -409,7 +409,7 @@
             <div class="row"><span class="name">Sound Bowl + Energy Healing</span><span class="price">$111</span></div>
             <div class="meta">30 minutes · individual or group, per person</div>
           </div>
-          <p class="note">Everything happens fully clothed, on a heated table. Cash, card, and gift certificates all work.</p>
+          <p class="note">Everything happens fully clothed. Cash, card, and gift certificates all work.</p>
         </div>
 
         <div class="offer-col reveal" style="--d:.08s">
@@ -419,11 +419,11 @@
           </header>
           <div class="offer">
             <div class="row"><span class="name">Guided Energy Healing Meditation</span><span class="price">$222</span></div>
-            <div class="meta">60 minutes · individual or group, per person</div>
+            <div class="meta">1-2 hours · individual or group, per person</div>
           </div>
           <div class="offer">
             <div class="row"><span class="name">Sound Bowl + Guided Meditation</span><span class="price">$222</span></div>
-            <div class="meta">2 hours · individual or couple</div>
+            <div class="meta">1-2 hours · individual or couple</div>
             <div class="meta">Groups: $111 per person</div>
           </div>
           <p class="note">A short walk, a place to sit, and sound carried by open air. These are guided meditations with energy work, not hikes. <a href="#land">The four places</a>.</p>
@@ -551,7 +551,7 @@
         <div class="studio reveal">
           <div class="label">04 / The studio</div>
           <h2 style="margin-top:24px">A quiet room with <em>good bones.</em></h2>
-          <p>Suite 5 sits just off the 89A in West Sedona, a few minutes from the trailheads and far enough from the traffic to hear the bowls ring out. Warm light, a heated table, blankets that are actually warm.</p>
+          <p>Suite 5 sits just off the 89A in West Sedona, a few minutes from the trailheads and far enough from the traffic to hear the bowls ring out. Warm blankets, and enough quiet to hear a bowl settle.</p>
           <dl class="facts">
             <div class="fact"><dt>Address</dt><dd>1485 W State Route 89A, Suite 5<br>Sedona, AZ 86336</dd></div>
             <div class="fact"><dt>Hours</dt><dd>Wednesday and Sunday, 11 to 1:30<br>Thursday to Saturday, 10 to 8<br>By appointment, Mountain Standard Time</dd></div>
@@ -597,7 +597,7 @@
         <div class="reveal">
           <div class="label">06 / Book</div>
           <h2 style="margin-top:24px">Choose a time <em>that suits you.</em></h2>
-          <p class="lede">Choose where you would like to meet, the session, then a day and a time. I confirm every request personally, usually within a day.</p>
+          <p class="lede">Choose where you would like to meet, the session, then a day and a time.</p>
           <div class="book-meta">
             <div><span class="k">Phone</span><span><a href="tel:+19282248272">(928) 224-8272</a> · call or text</span></div>
             <div><span class="k">Email</span><span><a href="mailto:semvetawellness@gmail.com">semvetawellness@gmail.com</a></span></div>
@@ -677,7 +677,7 @@
             </div>
             <textarea class="inp" id="bkNote" placeholder="Anything I should know? Injuries, pregnancy, recent surgery, or what you would like to work on."></textarea>
             <div class="summary" id="summary"></div>
-            <button class="btn btn-solid" type="submit" style="justify-self:start">Request this time</button>
+            <button class="btn btn-solid" type="submit" style="justify-self:start">Confirm booking</button>
             <div class="cal-note">Payment is taken by Stripe on their own secure page. Card details never touch this site.</div>
           </form>
 
@@ -809,9 +809,9 @@
      desc:'The same session lying on the optoacoustic mat. Slower and deeper.'},
     {id:'snd30',  name:'Sound Bowl + Energy Healing',      place:'studio', dur:'30 min', durMin:30,  prices:'$111',
      desc:'Bowls first, then a short energy session. A good first visit.'},
-    {id:'landeh', name:'Guided Energy Healing Meditation', place:'land',   dur:'60 min', durMin:60,  prices:'$222',
+    {id:'landeh', name:'Guided Energy Healing Meditation', place:'land',   dur:'1-2 hrs', durMin:60, prices:'$222',
      desc:'A slow walk, then energy work sitting on the rock.'},
-    {id:'landsnd',name:'Sound Bowl + Guided Meditation',   place:'land',   dur:'2 hrs',  durMin:120, prices:'$222',
+    {id:'landsnd',name:'Sound Bowl + Guided Meditation',   place:'land',   dur:'1-2 hrs', durMin:120, prices:'$222',
      desc:'Bowls outdoors at the trailhead, with a guided meditation.'},
     {id:'online', name:'Distance Energy Healing',          place:'online', dur:'60 min', durMin:60,  prices:'$111',
      desc:'The same work over video, from wherever you are.'}
@@ -1143,7 +1143,7 @@
     var n = partySize(), q = quote(state.service, n);
     var who = n === 1 ? '1 person' : n + ' people';
     var payBtn = formEl.querySelector('button[type="submit"]');
-    if (payBtn) payBtn.textContent = 'Pay ' + money(q.total) + ' and book';
+    if (payBtn) payBtn.textContent = 'Confirm booking';
     sumEl.innerHTML = '<b>' + state.service.name + '</b> · ' + prettyDate(state.date) + ' at ' + state.time +
                       ' · ' + PLACE_LABEL[state.service.place] +
                       (state.service.place === 'land' ? ' · ' + trailName() : '') + '<br>' + who + ' · ' + q.label +
