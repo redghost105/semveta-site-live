@@ -200,12 +200,25 @@
   .book-meta span.k{color:var(--gold);font-size:.6rem;letter-spacing:.18em;text-transform:uppercase;padding-top:.35em;min-width:64px}
   .cal{border:1px solid var(--line);background:rgba(246,241,231,.03);padding:clamp(18px,2.2vw,26px)}
   .cal h4{font-family:var(--sans);font-size:.63rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-bottom:14px}
-  .chips{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  .chip{border:1px solid rgba(246,241,231,.22);padding:9px 12px;font-size:.76rem;transition:.25s;text-align:left;line-height:1.3}
+  .places{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+  .place{border:1px solid rgba(246,241,231,.22);padding:13px 13px 12px;transition:.25s;text-align:left;line-height:1.3;display:block}
+  .place:hover{border-color:rgba(246,241,231,.55)}
+  .place.on{background:var(--clay);border-color:var(--clay);color:#fff}
+  .place b{display:block;font-size:.82rem;font-weight:500}
+  .place small{display:block;font-size:.62rem;opacity:.6;margin-top:5px;line-height:1.45;min-height:2.9em}
+  .place.on small{opacity:.88}
+  .chips{display:grid;grid-template-columns:1fr;gap:8px}
+  .chip{border:1px solid rgba(246,241,231,.22);padding:12px 14px;font-size:.76rem;transition:.25s;text-align:left;line-height:1.3}
   .chip:hover{border-color:rgba(246,241,231,.55)}
   .chip.on{background:var(--clay);border-color:var(--clay);color:#fff}
-  .chip small{display:block;font-size:.62rem;opacity:.65;letter-spacing:.08em;margin-top:2px}
-  .chip.on small{opacity:.9}
+  .chip .cname{display:block;font-size:.84rem}
+  .chip .tag{display:inline-block;font-style:normal;font-size:.5rem;letter-spacing:.14em;text-transform:uppercase;border:1px solid currentColor;padding:2px 6px;margin-left:8px;vertical-align:2px;opacity:.9}
+  .chip .cdesc{display:block;font-size:.68rem;opacity:.7;margin-top:5px;line-height:1.5}
+  .chip .cmeta{display:block;font-size:.6rem;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin-top:7px}
+  .chip.on .cdesc,.chip.on .cmeta{opacity:.9}
+  .chip-empty{border:1px dashed rgba(246,241,231,.18);padding:18px;font-size:.78rem;color:var(--muted);text-align:center}
+  .pick-hint{font-size:.72rem;color:var(--muted);line-height:1.55;margin-top:10px;max-width:46ch}
+  .cal-lock{border:1px dashed rgba(246,241,231,.18);padding:36px 16px;text-align:center;font-size:.8rem;color:var(--muted)}
   .cal-month{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px;padding-top:15px;border-top:1px solid var(--line)}
   .cal-step{font-family:var(--sans);font-size:.63rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
   .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.68rem;color:rgba(246,241,231,.62)}
@@ -301,6 +314,9 @@
     .hero-foot{display:none}
     .strip .wrap{justify-content:flex-start;gap:10px 20px}
   }
+  @media (max-width:720px){
+    .places{grid-template-columns:1fr}
+  }
   @media (max-width:520px){
     .chips{grid-template-columns:1fr}
     .bk-form .row2{grid-template-columns:1fr}
@@ -378,7 +394,7 @@
             <div class="meta">60 minutes · individual or group, per person</div>
           </div>
           <div class="offer">
-            <div class="row"><span class="name">Energy Healing with the Optoacoustic Mat</span><span class="price">$222</span></div>
+            <div class="row"><span class="name">Energy Healing on the Mat</span><span class="price">$222</span></div>
             <div class="meta">60 minutes · individual</div>
             <div class="desc">The mat adds pulsed light and vibration under the body. Most people book a plain session first, then the mat.</div>
           </div>
@@ -574,7 +590,7 @@
         <div class="reveal">
           <div class="label">06 / Book</div>
           <h2 style="margin-top:24px">Choose a time <em>that suits you.</em></h2>
-          <p class="lede">Pick a session, then a day, then a time. I confirm every request personally, usually within a day.</p>
+          <p class="lede">Choose where you would like to meet, the session, then a day and a time. I confirm every request personally, usually within a day.</p>
           <div class="book-meta">
             <div><span class="k">Phone</span><span><a href="tel:+19282248272">(928) 224-8272</a> · call or text</span></div>
             <div><span class="k">Email</span><span><a href="mailto:semvetawellness@gmail.com">semvetawellness@gmail.com</a></span></div>
@@ -588,10 +604,14 @@
         </div>
 
         <div class="cal reveal" style="--d:.1s">
-          <h4>1 · Choose a session</h4>
-          <div class="chips" id="chips"></div>
+          <h4>1 · Where would you like to meet?</h4>
+          <div class="places" id="places"></div>
 
-          <div class="cal-step">2 · Choose a day</div>
+          <div class="cal-step" style="margin-top:22px">2 · Choose the session</div>
+          <div class="chips" id="chips"></div>
+          <p class="pick-hint" id="pickHint">Pick a place above and the sessions for that place appear here.</p>
+
+          <div class="cal-step">3 · Choose a day</div>
           <div class="cal-month">
             <div class="m" id="monthLabel">Month</div>
             <div class="cal-nav">
@@ -600,20 +620,21 @@
             </div>
           </div>
           <div class="cal-grid" id="calGrid"></div>
+          <div class="cal-lock" id="calLock">Choose a session above to see the days it is available.</div>
           <div class="legend">
             <span><i class="open"></i>Open</span>
             <span><i class="sel"></i>Selected</span>
             <span><i class="off"></i>Closed or past</span>
-            <span>Studio is closed Monday and Tuesday.</span>
+            <span>Closed Monday and Tuesday.</span>
           </div>
 
           <div class="slots" id="slotsWrap" style="display:none">
-            <h4 style="margin-bottom:10px">3 · Choose a time</h4>
+            <h4 style="margin-bottom:10px">4 · Choose a time</h4>
             <div class="slot-row" id="slotRow"></div>
           </div>
 
           <form class="bk-form" id="bkForm" style="display:none" novalidate>
-            <h4 style="margin-bottom:2px">4 · Your details</h4>
+            <h4 style="margin-bottom:2px">5 · Your details</h4>
             <div class="row2">
               <input class="inp" id="bkName" type="text" placeholder="Name" aria-label="Name" required>
               <input class="inp" id="bkEmail" type="email" placeholder="Email" aria-label="Email" required>
@@ -772,13 +793,31 @@
 
   /* ---------------- booking ---------------- */
   var SERVICES = [
-    {id:'eh',     name:'Energy Healing',                    place:'studio', dur:'60 min', durMin:60,  prices:'$111'},
-    {id:'mat',    name:'Energy Healing · Optoacoustic Mat', place:'studio', dur:'60 min', durMin:60,  prices:'$222'},
-    {id:'snd30',  name:'Sound Bowl + Energy Healing',       place:'studio', dur:'30 min', durMin:30,  prices:'$111'},
-    {id:'landeh', name:'Guided Energy Healing Meditation',  place:'land',   dur:'60 min', durMin:60,  prices:'$222'},
-    {id:'landsnd',name:'Sound Bowl + Guided Meditation',    place:'land',   dur:'2 hrs',  durMin:120, prices:'$222'},
-    {id:'online', name:'Distance Energy Healing',           place:'online', dur:'60 min', durMin:60,  prices:'$111'}
+    {id:'eh',     name:'Energy Healing',                   place:'studio', dur:'60 min', durMin:60,  prices:'$111',
+     desc:'Hands-on energy work on a table. Fully clothed, quiet, no oil.', tag:'Most booked'},
+    {id:'mat',    name:'Energy Healing on the Mat',        place:'studio', dur:'60 min', durMin:60,  prices:'$222',
+     desc:'The same session lying on the optoacoustic mat. Slower and deeper.'},
+    {id:'snd30',  name:'Sound Bowl + Energy Healing',      place:'studio', dur:'30 min', durMin:30,  prices:'$111',
+     desc:'Bowls first, then a short energy session. A good first visit.'},
+    {id:'landeh', name:'Guided Energy Healing Meditation', place:'land',   dur:'60 min', durMin:60,  prices:'$222',
+     desc:'A slow walk, then energy work sitting on the rock.'},
+    {id:'landsnd',name:'Sound Bowl + Guided Meditation',   place:'land',   dur:'2 hrs',  durMin:120, prices:'$222',
+     desc:'Bowls outdoors at the trailhead, with a guided meditation.'},
+    {id:'online', name:'Distance Energy Healing',          place:'online', dur:'60 min', durMin:60,  prices:'$111',
+     desc:'The same work over video, from wherever you are.'}
   ];
+
+  var PLACES = [
+    {id:'studio', name:'In the studio', sub:'1485 W 89A, Suite 5. Table, mat and sound bowls.'},
+    {id:'land',   name:'On the land',   sub:'Permitted trails at Bell Rock and Airport Mesa.'},
+    {id:'online', name:'From home',     sub:'Video call, anywhere in the world.'}
+  ];
+
+  var HINTS = {
+    studio:'Not sure? Energy Healing is the usual first visit. The mat is that same session on a vibrating mat.',
+    land:'Both are outdoors and weather dependent. The two hour one includes the sound bowls.',
+    online:'One option. Sixty minutes over video.'
+  };
 
   /* Bookable hours, Mountain Standard Time. Minutes from midnight.
      Sunday and Wednesday 11:00 to 1:30 PM, Thursday to Saturday 10:00 to 8:00 PM. */
@@ -797,9 +836,12 @@
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var DOW = ['S','M','T','W','T','F','S'];
 
-  var state = { service: SERVICES[0], view: new Date(), date: null, time: null };
+  var state = { place: null, service: null, view: new Date(), date: null, time: null };
 
   var chipsEl = document.getElementById('chips');
+  var placesEl = document.getElementById('places');
+  var pickHint = document.getElementById('pickHint');
+  var calLock = document.getElementById('calLock');
   var gridEl  = document.getElementById('calGrid');
   var monthEl = document.getElementById('monthLabel');
   var slotsWrap = document.getElementById('slotsWrap');
@@ -834,25 +876,66 @@
     return out;
   }
 
-  function buildChips(){
-    chipsEl.innerHTML = '';
-    SERVICES.forEach(function(s){
+  function buildPlaces(){
+    placesEl.innerHTML = '';
+    PLACES.forEach(function(pl){
       var b = document.createElement('button');
       b.type = 'button';
-      b.className = 'chip' + (s.id === state.service.id ? ' on' : '');
-      b.innerHTML = '<span>' + s.name + '</span><small>' + PLACE_LABEL[s.place] + ' · ' + s.dur + ' · ' + s.prices + '</small>';
+      b.className = 'place' + (state.place === pl.id ? ' on' : '');
+      b.innerHTML = '<b>' + pl.name + '</b><small>' + pl.sub + '</small>';
       b.addEventListener('click', function(){
-        state.service = s; state.date = null; state.time = null;
-        buildChips(); renderCal(); slotsWrap.style.display='none'; formEl.style.display='none';
-        document.getElementById('confirmed').classList.remove('on'); syncPeople();
+        if (state.place === pl.id) return;
+        state.place = pl.id; state.service = null; state.date = null; state.time = null;
+        buildPlaces(); buildChips(); renderCal();
+        slotsWrap.style.display='none'; formEl.style.display='none';
+        document.getElementById('confirmed').classList.remove('on');
       });
+      placesEl.appendChild(b);
+    });
+  }
+
+  function pickService(s){
+    state.service = s; state.date = null; state.time = null;
+    buildChips(); renderCal();
+    slotsWrap.style.display='none'; formEl.style.display='none';
+    document.getElementById('confirmed').classList.remove('on');
+    syncPeople();
+  }
+
+  function buildChips(){
+    chipsEl.innerHTML = '';
+    if (!state.place){
+      chipsEl.innerHTML = '<div class="chip-empty">Choose a place above first.</div>';
+      pickHint.textContent = 'Pick a place above and the sessions for that place appear here.';
+      return;
+    }
+    var list = SERVICES.filter(function(s){ return s.place === state.place; });
+    list.forEach(function(s){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'chip' + (state.service && s.id === state.service.id ? ' on' : '');
+      b.innerHTML = '<span class="cname">' + s.name + (s.tag ? '<em class="tag">' + s.tag + '</em>' : '') + '</span>' +
+                    '<small class="cdesc">' + s.desc + '</small>' +
+                    '<small class="cmeta">' + s.dur + ' · ' + s.prices + '</small>';
+      b.addEventListener('click', function(){ pickService(s); });
       chipsEl.appendChild(b);
     });
+    pickHint.textContent = HINTS[state.place] || '';
+    if (list.length === 1 && !state.service) pickService(list[0]);
   }
 
   function renderCal(){
     var y = state.view.getFullYear(), m = state.view.getMonth();
     monthEl.textContent = MONTHS[m] + ' ' + y;
+    var locked = !state.service;
+    calLock.style.display = locked ? 'block' : 'none';
+    gridEl.style.display = locked ? 'none' : 'grid';
+    document.querySelector('.legend').style.display = locked ? 'none' : 'flex';
+    document.querySelector('.cal-nav').style.opacity = locked ? '.3' : '1';
+    monthEl.style.opacity = locked ? '.35' : '1';
+    if (locked){
+      gridEl.innerHTML = ''; prevBtn.disabled = true; nextBtn.disabled = true; return;
+    }
     gridEl.innerHTML = '';
     DOW.forEach(function(d){
       var el = document.createElement('div'); el.className='dow'; el.textContent=d; gridEl.appendChild(el);
@@ -937,7 +1020,7 @@
 
   function syncPeople(){
     var sel = document.getElementById('bkPeople');
-    var solo = state.service.id === 'mat' || state.service.id === 'online';
+    var solo = !state.service || state.service.id === 'mat' || state.service.id === 'online';
     sel.disabled = solo;
     if (solo) sel.value = '1';
     sel.style.opacity = solo ? '.5' : '1';
@@ -1045,8 +1128,7 @@
   });
 
   document.getElementById('bkPeople').addEventListener('change', updateSummary);
-  syncPeople();
-  buildChips(); renderCal();
+  buildPlaces(); buildChips(); renderCal(); syncPeople();
 })();
 </script>
 </body>
