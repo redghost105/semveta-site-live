@@ -218,7 +218,6 @@
   .chip.on .cdesc,.chip.on .cmeta{opacity:.9}
   .chip-empty{border:1px dashed rgba(246,241,231,.18);padding:18px;font-size:.78rem;color:var(--muted);text-align:center}
   .pick-hint{font-size:.72rem;color:var(--muted);line-height:1.55;margin-top:10px;max-width:46ch}
-  .cal-lock{border:1px dashed rgba(246,241,231,.18);padding:36px 16px;text-align:center;font-size:.8rem;color:var(--muted)}
   .cal-month{display:flex;align-items:center;justify-content:space-between;margin:6px 0 10px;padding-top:15px;border-top:1px solid var(--line)}
   .cal-step{font-family:var(--sans);font-size:.63rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);font-weight:600;margin-top:20px;padding-top:18px;border-top:1px solid var(--line)}
   .legend{display:flex;flex-wrap:wrap;gap:14px;margin-top:12px;font-size:.68rem;color:rgba(246,241,231,.62)}
@@ -620,7 +619,6 @@
             </div>
           </div>
           <div class="cal-grid" id="calGrid"></div>
-          <div class="cal-lock" id="calLock">Choose a session above to see the days it is available.</div>
           <div class="legend">
             <span><i class="open"></i>Open</span>
             <span><i class="sel"></i>Selected</span>
@@ -836,12 +834,11 @@
   var MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   var DOW = ['S','M','T','W','T','F','S'];
 
-  var state = { place: null, service: null, view: new Date(), date: null, time: null };
+  var state = { place: 'studio', service: null, view: new Date(), date: null, time: null };
 
   var chipsEl = document.getElementById('chips');
   var placesEl = document.getElementById('places');
   var pickHint = document.getElementById('pickHint');
-  var calLock = document.getElementById('calLock');
   var gridEl  = document.getElementById('calGrid');
   var monthEl = document.getElementById('monthLabel');
   var slotsWrap = document.getElementById('slotsWrap');
@@ -895,11 +892,19 @@
   }
 
   function pickService(s){
-    state.service = s; state.date = null; state.time = null;
+    var keepDate = state.date;
+    state.service = s; state.time = null;
     buildChips(); renderCal();
-    slotsWrap.style.display='none'; formEl.style.display='none';
+    formEl.style.display='none';
     document.getElementById('confirmed').classList.remove('on');
     syncPeople();
+    if (keepDate) renderSlots(); else slotsWrap.style.display='none';
+  }
+
+  function renderSlotPrompt(){
+    slotsWrap.style.display = 'block';
+    slotRow.innerHTML = '<span style="font-size:.84rem;color:var(--muted)">Pick a session in step 2 and the times for this day appear here.</span>';
+    slotsWrap.scrollIntoView({behavior:'smooth', block:'nearest'});
   }
 
   function buildChips(){
@@ -927,15 +932,6 @@
   function renderCal(){
     var y = state.view.getFullYear(), m = state.view.getMonth();
     monthEl.textContent = MONTHS[m] + ' ' + y;
-    var locked = !state.service;
-    calLock.style.display = locked ? 'block' : 'none';
-    gridEl.style.display = locked ? 'none' : 'grid';
-    document.querySelector('.legend').style.display = locked ? 'none' : 'flex';
-    document.querySelector('.cal-nav').style.opacity = locked ? '.3' : '1';
-    monthEl.style.opacity = locked ? '.35' : '1';
-    if (locked){
-      gridEl.innerHTML = ''; prevBtn.disabled = true; nextBtn.disabled = true; return;
-    }
     gridEl.innerHTML = '';
     DOW.forEach(function(d){
       var el = document.createElement('div'); el.className='dow'; el.textContent=d; gridEl.appendChild(el);
@@ -960,7 +956,8 @@
         if (state.date && sameDay(date, state.date)) b.classList.add('sel');
         b.addEventListener('click', function(){
           state.date = date; state.time = null;
-          renderCal(); renderSlots();
+          renderCal();
+          if (state.service) renderSlots(); else renderSlotPrompt();
           formEl.style.display='none';
         });
         gridEl.appendChild(b);
