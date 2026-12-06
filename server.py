@@ -140,7 +140,9 @@ def send_mail(to, subject, body, reply_to=""):
             "https://api.resend.com/emails",
             data=json.dumps(payload).encode("utf-8"),
             headers={"Authorization": "Bearer " + RESEND_KEY,
-                     "Content-Type": "application/json"},
+                     "Content-Type": "application/json",
+                     # Cloudflare in front of api.resend.com 403s a bare urllib UA (error 1010)
+                     "User-Agent": "SemvetaBooking/1.0 (+https://semvetawellness.com)"},
             method="POST",
         )
         try:
