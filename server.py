@@ -38,6 +38,8 @@ from email.utils import formataddr, formatdate
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
+import aeo
+
 ROOT = Path(__file__).resolve().parent
 BOOKINGS = ROOT / "bookings.jsonl"
 ENV_PATH = ROOT / ".env"
@@ -50,7 +52,15 @@ def load_env(path):
             if not line or line.startswith("#") or "=" not in line:
                 continue
             key, value = line.split("=", 1)
-            os.environ.setdefault(key.strip(), value.strip())
+            key, value = key.strip(), value.strip()
+            # a value pasted from a dashboard often arrives as KEY="..." with quotes,
+            # or as the entire KEY="..." line pasted into the value box
+            for _ in range(2):
+                if value.startswith(key + "="):
+                    value = value[len(key) + 1:].strip()
+                if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+                    value = value[1:-1].strip()
+            os.environ.setdefault(key, value)
     except FileNotFoundError:
         pass
 
@@ -98,6 +108,44 @@ MONTHS = ["January", "February", "March", "April", "May", "June",
           "July", "August", "September", "October", "November", "December"]
 
 BLOCKED = {"/server.py", "/bookings.jsonl", "/.env", "/run.sh", "/SETUP.md", "/PRICING.md"}
+
+# ------------------------------------------------------------- agent experience
+# Recognised AI crawlers and assistants get a simplified, machine-first version of
+# the home page at the same URL. Humans get the designed site. The facts are
+# identical, so this is a formatting difference, not cloaking.
+AI_AGENTS = (
+    "gptbot", "oai-searchbot", "chatgpt-user", "claudebot", "claude-user",
+    "claude-searchbot", "anthropic-ai", "perplexitybot", "perplexity-user",
+    "google-extended", "applebot-extended", "meta-externalagent", "facebookexternalhit",
+    "amazonbot", "bytespider", "ccbot", "cohere-ai", "youbot", "diffbot",
+    "timpibot", "omgilibot", "grokbot", "mistralai", "duckassistbot",
+)
+AGENT_TALLY_KEY = "semveta:agenthits" + (":dev" if BOOK_KEY.endswith(":dev") else "")
+
+
+def agent_name(ua):
+    """The matching agent token for a User-Agent, or None for a human browser."""
+    low = (ua or "").lower()
+    if not low:
+        return None
+    for token in AI_AGENTS:
+        if token in low:
+            return token
+    return None
+
+
+def tally_agent(who):
+    """Count one agent fetch in Redis, off the request thread."""
+    def work():
+        try:
+            redis_call("HINCRBY", AGENT_TALLY_KEY, who, "1")
+            redis_call("HINCRBY", AGENT_TALLY_KEY, "_total", "1")
+        except Exception:  # noqa: BLE001
+            pass
+    try:
+        threading.Thread(target=work, daemon=True).start()
+    except Exception:  # noqa: BLE001
+        pass
 BLOCKED_PREFIX = ("/_qa", "/.env", "/bookings")
 
 
@@ -494,6 +542,30 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def _text(self, body, ctype="text/plain; charset=utf-8", code=200, vary_ua=True):
+        raw = body.encode("utf-8") if isinstance(body, str) else body
+        self.send_response(code)
+        self.send_header("Content-Type", ctype)
+        self.send_header("Content-Length", str(len(raw)))
+        self.send_header("Cache-Control", "public, max-age=300")
+        if vary_ua:
+            self.send_header("Vary", "User-Agent")
+        self.end_headers()
+        self.wfile.write(raw)
+
+    def _home(self, agent_hit):
+        """The home page: designed HTML for people, machine version for agents."""
+        who = agent_name(self.headers.get("User-Agent", ""))
+        if who or agent_hit:
+            if who:
+                tally_agent(who)
+            return self._text(aeo.page(SERVICES, quote), "text/html; charset=utf-8")
+        try:
+            body = (Path(__file__).parent / "index.html").read_bytes()
+        except OSError:
+            return self._json(500, {"ok": False, "error": "index missing"})
+        return self._text(body, "text/html; charset=utf-8")
+
     def _blocked(self, path):
         return path in BLOCKED or path.startswith(BLOCKED_PREFIX)
 
@@ -540,6 +612,26 @@ class Handler(SimpleHTTPRequestHandler):
                 "mail_via": "resend" if RESEND_KEY else "smtp",
                 "bookings_file": str(BOOKINGS),
             })
+        if path in ("/", "/index.html"):
+            return self._home(False)
+        if path == "/agent":
+            return self._home(True)
+        if path == "/llms.txt":
+            return self._text(aeo.llms_txt(SERVICES, quote))
+        if path == "/llms-full.txt":
+            return self._text(aeo.llms_full_txt(SERVICES, quote))
+        if path == "/robots.txt":
+            return self._text(aeo.robots_txt())
+        if path == "/sitemap.xml":
+            return self._text(aeo.sitemap_xml(), "application/xml; charset=utf-8")
+        if path == "/api/agentstats":
+            if not ADMIN_KEY or self.headers.get("X-Admin-Key", "") != ADMIN_KEY:
+                return self._json(403, {"ok": False, "error": "not allowed"})
+            if not store_ready():
+                return self._json(200, {"ok": True, "store": "file", "hits": {}})
+            flat = redis_call("HGETALL", AGENT_TALLY_KEY) or []
+            hits = {flat[i]: int(flat[i + 1]) for i in range(0, len(flat) - 1, 2)}
+            return self._json(200, {"ok": True, "store": "redis", "hits": hits})
         if self._blocked(path):
             return self._json(404, {"ok": False, "error": "not found"})
         return super().do_GET()
