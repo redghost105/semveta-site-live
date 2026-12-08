@@ -80,6 +80,9 @@ BASE_URL = os.environ.get("BASE_URL", "https://semvetawellness.com").rstrip("/")
 UPSTASH_URL = os.environ.get("UPSTASH_REDIS_REST_URL", "").strip()
 UPSTASH_TOKEN = os.environ.get("UPSTASH_REDIS_REST_TOKEN", "").strip()
 BOOK_KEY = os.environ.get("BOOK_KEY", "semveta:bookings").strip()
+# Where /review sends a client. Set once the Google Business Profile exists: Render env var
+# GOOGLE_REVIEW_URL, the "Ask for reviews" link from the profile. Until then it falls back home.
+GOOGLE_REVIEW_URL = os.environ.get("GOOGLE_REVIEW_URL", "").strip()
 RESEND_KEY = os.environ.get("RESEND_API_KEY", "").strip()
 MAIL_FROM = os.environ.get("MAIL_FROM", "Semveta Wellness <bookings@semvetawellness.com>").strip()
 HOLD_MINUTES = 30
@@ -647,6 +650,8 @@ class Handler(SimpleHTTPRequestHandler):
                               vary="Accept, User-Agent", extra=self._markdown_headers(md))
         if path == "/agent":
             return self._home(True)
+        if path == "/review":
+            return self._review_redirect()
         if path == "/llms.txt":
             return self._text(aeo.llms_txt(SERVICES, quote))
         if path == "/llms-full.txt":
@@ -667,7 +672,16 @@ class Handler(SimpleHTTPRequestHandler):
             return self._json(404, {"ok": False, "error": "not found"})
         return super().do_GET()
 
+    def _review_redirect(self):
+        """A stable short link to text a client, and to print on a card in the studio."""
+        self.send_response(302)
+        self.send_header("Location", GOOGLE_REVIEW_URL or (BASE_URL + "/#contact"))
+        self.send_header("Cache-Control", "no-store")
+        self.end_headers()
+
     def do_HEAD(self):
+        if urllib.parse.urlparse(self.path).path == "/review":
+            return self._review_redirect()
         if self._blocked(urllib.parse.urlparse(self.path).path):
             self.send_response(404)
             self.end_headers()
