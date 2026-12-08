@@ -577,6 +577,8 @@ class Handler(SimpleHTTPRequestHandler):
             "Link": '</index.md>; rel="alternate"; type="text/markdown"',
         }
         if "text/markdown" in (self.headers.get("Accept") or "").lower():
+            if who:
+                tally_agent(who)   # a markdown fetch is still an agent fetch
             md = aeo.markdown(SERVICES, quote)
             return self._text(md, "text/markdown; charset=utf-8",
                               vary="Accept, User-Agent", extra=self._markdown_headers(md))
