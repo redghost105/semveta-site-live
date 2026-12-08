@@ -571,7 +571,11 @@ class Handler(SimpleHTTPRequestHandler):
         content negotiation, not cloaking.
         """
         who = agent_name(self.headers.get("User-Agent", ""))
-        signal = {"Content-Signal": aeo.CONTENT_SIGNAL}
+        signal = {
+            "Content-Signal": aeo.CONTENT_SIGNAL,
+            # RFC 8288: lets a client that only reads headers find the markdown copy.
+            "Link": '</index.md>; rel="alternate"; type="text/markdown"',
+        }
         if "text/markdown" in (self.headers.get("Accept") or "").lower():
             md = aeo.markdown(SERVICES, quote)
             return self._text(md, "text/markdown; charset=utf-8",
