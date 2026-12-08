@@ -19,6 +19,15 @@ ADDRESS_CITY = "Sedona, AZ 86336"
 REGION = "Sedona, Arizona, United States"
 TIMEZONE = "America/Phoenix (Mountain Standard Time, no daylight saving)"
 
+# Visible freshness marker. Bump this whenever rates or hours change; it is echoed in
+# the agent page, llms.txt, the markdown rendering and the JSON-LD dateModified, and
+# the same date appears in index.html, which is the one place that cannot read it.
+DATE_REVIEWED = "8 December 2026"
+
+# Sent as a response header on the HTML and markdown home page, and inside robots.txt.
+# Both surfaces must agree or the site contradicts itself.
+CONTENT_SIGNAL = "search=yes, ai-input=yes, ai-train=yes"
+
 HOURS = [
     ("Monday", "Closed"),
     ("Tuesday", "Closed"),
@@ -142,7 +151,7 @@ def page(services, quote):
         up.append("<li>%s: %s</li>" % (day, hours))
     up.append("</ul>")
     up.append("<p>Appointment only. Booking is open for the hours above and the calendar "
-              "shows live availability.</p>")
+              "shows live availability. Rates and hours reviewed %s.</p>" % DATE_REVIEWED)
     up.append("</section>")
 
     up.append("<section id=\"sessions\">")
@@ -266,6 +275,7 @@ def llms_txt(services, quote):
     out.append("- Payment: card, paid in full at booking through Stripe.")
     out.append("- Cancellation: free up to 24 hours ahead; inside 24 hours half the "
                "session is charged.")
+    out.append("- Updated: rates and hours reviewed %s." % DATE_REVIEWED)
     out.append("")
     out.append("## Sessions")
     out.append("")
@@ -280,6 +290,8 @@ def llms_txt(services, quote):
     out.append("## More")
     out.append("")
     out.append("- [Full text](%s/llms-full.txt): every fact on this site as plain text." % SITE)
+    out.append("- [Markdown](%s/index.md): the home page as markdown, also served at the "
+               "same URL for clients that send `Accept: text/markdown`." % SITE)
     out.append("- [Home page](%s/)" % SITE)
     out.append("- [Live availability](%s/api/availability): JSON of booked intervals." % SITE)
     return "\n".join(out) + "\n"
@@ -362,23 +374,136 @@ def llms_full_txt(services, quote):
     return "\n".join(out) + "\n"
 
 
+BLURBS = {
+    "eh": "Table work with bronze singing bowls. Fully clothed, blankets if you want them.",
+    "mat": "The studio session plus pulsed light and vibration under the body.",
+    "snd30": "Singing bowls with light energy work in the studio.",
+    "landeh": "A slow walk, then energy work seated on the rock. A guided meditation that "
+              "includes energy work.",
+    "landsnd": "Bowls outdoors at the trailhead with a guided meditation.",
+    "online": "Distance energy healing by video call or phone, from wherever you are.",
+}
+
+
+def markdown(services, quote):
+    """The whole page as markdown, for the Accept: text/markdown negotiation.
+
+    Same facts as the agent page and the designed page, in the format an agent can read
+    without an HTML parser. Tables for anything with columns, so nothing depends on
+    layout to be understood.
+    """
+    rows = sessions(services, quote)
+    out = []
+    out.append("# %s" % NAME)
+    out.append("")
+    out.append("Energy healing, sound bowl sessions and guided meditation in Sedona, Arizona. "
+               "Sessions happen in a studio on West 89A, on permitted national forest trails, "
+               "or online by video or phone.")
+    out.append("")
+    out.append("**$111 to $222 per person. 30 minutes to 2 hours. Wednesday to Sunday. "
+               "Booked and paid online at %s/#book**" % SITE)
+    out.append("")
+    out.append("Rates and hours reviewed %s." % DATE_REVIEWED)
+    out.append("")
+    out.append("## Where")
+    out.append("")
+    out.append("| | |")
+    out.append("| --- | --- |")
+    out.append("| Studio | %s, %s |" % (ADDRESS_LINE, ADDRESS_CITY))
+    out.append("| Region | %s |" % REGION)
+    out.append("| Phone | %s |" % PHONE)
+    out.append("| Email | %s |" % EMAIL)
+    out.append("| Instagram | %s |" % INSTAGRAM)
+    out.append("| Booking | %s/#book |" % SITE)
+    out.append("| Time zone | %s |" % TIMEZONE)
+    out.append("")
+    out.append("Appointment only. The calendar shows live availability.")
+    out.append("")
+    out.append("## Hours")
+    out.append("")
+    out.append("| Day | Hours |")
+    out.append("| --- | --- |")
+    for day, hours in HOURS:
+        out.append("| %s | %s |" % (day, hours))
+    out.append("")
+    out.append("## Sessions and prices")
+    out.append("")
+    out.append("| Session | Where | Length | Price |")
+    out.append("| --- | --- | --- | --- |")
+    for r in rows:
+        out.append("| %s | %s | %s | %s |" % (r["name"], r["place"], r["duration"], r["price"]))
+    out.append("")
+    out.append("Prices are in US dollars, per person, and include everything used in the "
+               "session. No add-ons at the door.")
+    out.append("")
+    out.append("## What each session is")
+    out.append("")
+    for r in rows:
+        blurb = BLURBS.get(r["id"], "")
+        out.append("- **%s** (%s, %s, %s): %s" % (r["name"], r["place"], r["duration"],
+                                                  r["price"], blurb))
+    out.append("")
+    out.append("Land sessions are guided meditations that include energy work. They are not "
+               "hikes and need no particular fitness level.")
+    out.append("")
+    out.append("## Trails for land sessions")
+    out.append("")
+    for trail, desc in TRAILS:
+        out.append("- **%s**: %s" % (trail, desc))
+    out.append("")
+    out.append("## How booking works")
+    out.append("")
+    out.append("1. Choose where: studio, land, or online.")
+    out.append("2. On the land, choose the trail, including \"Guide recommended trail\".")
+    out.append("3. Choose the session.")
+    out.append("4. Choose the day on the live calendar.")
+    out.append("5. Choose a time. Taken times are not offered.")
+    out.append("6. Enter name, email, phone, party size and preferred contact method.")
+    out.append("7. Confirm booking and pay in full on Stripe's secure page.")
+    out.append("")
+    out.append("Availability is enforced on the server, so a slot cannot be sold twice. A "
+               "slot is held for 30 minutes while checkout is open, then released.")
+    out.append("")
+    out.append("## Policies")
+    out.append("")
+    for k, v in POLICIES:
+        out.append("- **%s**: %s" % (k, v))
+    out.append("")
+    out.append("## Machine-readable resources")
+    out.append("")
+    out.append("- %s/llms.txt (short index)" % SITE)
+    out.append("- %s/llms-full.txt (every fact, plain text)" % SITE)
+    out.append("- %s/sitemap.xml" % SITE)
+    out.append("- %s/api/availability (JSON of booked intervals)" % SITE)
+    out.append("- %s/agent (this site as semantic HTML, no CSS or script)" % SITE)
+    return "\n".join(out) + "\n"
+
+
 def robots_txt():
-    """Robots policy: everything reachable, AI agents named explicitly."""
-    lines = ["User-agent: *", "Allow: /", "Disallow: /api/", "Disallow: /setup",
+    """Robots policy: everything reachable, AI agents named explicitly.
+
+    Content-Signal declares intent after access: search and answer-time grounding are
+    welcome, and training is allowed on purpose. There is no visibility cost to the
+    training token, and model familiarity is one of the few brand levers the research
+    finds. Unknown directives are ignored by parsers that do not implement it.
+    """
+    SIGNAL = "Content-Signal: " + CONTENT_SIGNAL
+    lines = ["# Semveta Wellness. All AI agents are welcome, including training crawlers.",
+             "User-agent: *", SIGNAL, "Allow: /", "Disallow: /api/", "Disallow: /setup",
              "Disallow: /setup-email", "", "# AI agents are welcome to the agent view",
-             "User-agent: GPTBot", "Allow: /", "",
-             "User-agent: OAI-SearchBot", "Allow: /", "",
-             "User-agent: ChatGPT-User", "Allow: /", "",
-             "User-agent: ClaudeBot", "Allow: /", "",
-             "User-agent: Claude-User", "Allow: /", "",
-             "User-agent: Claude-SearchBot", "Allow: /", "",
-             "User-agent: PerplexityBot", "Allow: /", "",
-             "User-agent: Perplexity-User", "Allow: /", "",
-             "User-agent: Google-Extended", "Allow: /", "",
-             "User-agent: Applebot-Extended", "Allow: /", "",
-             "User-agent: meta-externalagent", "Allow: /", "",
-             "User-agent: Amazonbot", "Allow: /", "",
-             "User-agent: CCBot", "Allow: /", "",
+             "User-agent: GPTBot", SIGNAL, "Allow: /", "",
+             "User-agent: OAI-SearchBot", SIGNAL, "Allow: /", "",
+             "User-agent: ChatGPT-User", SIGNAL, "Allow: /", "",
+             "User-agent: ClaudeBot", SIGNAL, "Allow: /", "",
+             "User-agent: Claude-User", SIGNAL, "Allow: /", "",
+             "User-agent: Claude-SearchBot", SIGNAL, "Allow: /", "",
+             "User-agent: PerplexityBot", SIGNAL, "Allow: /", "",
+             "User-agent: Perplexity-User", SIGNAL, "Allow: /", "",
+             "User-agent: Google-Extended", SIGNAL, "Allow: /", "",
+             "User-agent: Applebot-Extended", SIGNAL, "Allow: /", "",
+             "User-agent: meta-externalagent", SIGNAL, "Allow: /", "",
+             "User-agent: Amazonbot", SIGNAL, "Allow: /", "",
+             "User-agent: CCBot", SIGNAL, "Allow: /", "",
              "Sitemap: %s/sitemap.xml" % SITE]
     return "\n".join(lines) + "\n"
 

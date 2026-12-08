@@ -542,29 +542,50 @@ class Handler(SimpleHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
-    def _text(self, body, ctype="text/plain; charset=utf-8", code=200, vary_ua=True):
+    def _text(self, body, ctype="text/plain; charset=utf-8", code=200,
+              vary="User-Agent", extra=None):
         raw = body.encode("utf-8") if isinstance(body, str) else body
         self.send_response(code)
         self.send_header("Content-Type", ctype)
         self.send_header("Content-Length", str(len(raw)))
         self.send_header("Cache-Control", "public, max-age=300")
-        if vary_ua:
-            self.send_header("Vary", "User-Agent")
+        if vary:
+            self.send_header("Vary", vary)
+        for name, value in (extra or {}).items():
+            self.send_header(name, value)
         self.end_headers()
         self.wfile.write(raw)
 
+    def _markdown_headers(self, md):
+        """Declared intent plus a token estimate, so an agent knows what it is buying."""
+        return {
+            "Content-Signal": aeo.CONTENT_SIGNAL,
+            "x-markdown-tokens": str(max(1, len(md) // 4)),
+        }
+
     def _home(self, agent_hit):
-        """The home page: designed HTML for people, machine version for agents."""
+        """One URL, three renderings.
+
+        Markdown when the client asks for it, semantic HTML for known agents, the
+        designed page for everyone else. Identical facts in all three, so this is
+        content negotiation, not cloaking.
+        """
         who = agent_name(self.headers.get("User-Agent", ""))
+        signal = {"Content-Signal": aeo.CONTENT_SIGNAL}
+        if "text/markdown" in (self.headers.get("Accept") or "").lower():
+            md = aeo.markdown(SERVICES, quote)
+            return self._text(md, "text/markdown; charset=utf-8",
+                              vary="Accept, User-Agent", extra=self._markdown_headers(md))
         if who or agent_hit:
             if who:
                 tally_agent(who)
-            return self._text(aeo.page(SERVICES, quote), "text/html; charset=utf-8")
+            return self._text(aeo.page(SERVICES, quote), "text/html; charset=utf-8",
+                              extra=signal)
         try:
             body = (Path(__file__).parent / "index.html").read_bytes()
         except OSError:
             return self._json(500, {"ok": False, "error": "index missing"})
-        return self._text(body, "text/html; charset=utf-8")
+        return self._text(body, "text/html; charset=utf-8", extra=signal)
 
     def _blocked(self, path):
         return path in BLOCKED or path.startswith(BLOCKED_PREFIX)
@@ -614,6 +635,10 @@ class Handler(SimpleHTTPRequestHandler):
             })
         if path in ("/", "/index.html"):
             return self._home(False)
+        if path == "/index.md":
+            md = aeo.markdown(SERVICES, quote)
+            return self._text(md, "text/markdown; charset=utf-8",
+                              vary="Accept, User-Agent", extra=self._markdown_headers(md))
         if path == "/agent":
             return self._home(True)
         if path == "/llms.txt":

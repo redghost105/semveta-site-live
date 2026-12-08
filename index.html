@@ -12,7 +12,9 @@
 <meta property="og:type" content="website">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="canonical" href="https://semvetawellness.com/">
+<meta name="robots" content="index,follow,max-snippet:-1,max-image-preview:large,max-video-preview:-1">
 <link rel="alternate" type="text/plain" href="/llms.txt" title="Site facts for language models">
+<link rel="alternate" type="text/markdown" href="/index.md" title="This page as Markdown">
 <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -24,6 +26,7 @@
   "email": "semvetawellness@gmail.com",
   "image": "https://semvetawellness.com/assets/hero.jpg",
   "priceRange": "$111-$222",
+  "dateModified": "2026-12-08",
   "currenciesAccepted": "USD",
   "paymentAccepted": "Credit Card",
   "sameAs": ["https://www.instagram.com/semvetaRising"],
@@ -164,6 +167,25 @@
   .strip{background:var(--ink-2);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:16px 0}
   .strip .wrap{display:flex;justify-content:space-between;gap:24px;flex-wrap:wrap;font-size:.68rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(246,241,231,.5)}
   .strip b{color:var(--gold);font-weight:500}
+
+  /* hero facts */
+  .hero-facts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;margin-top:clamp(16px,2.2vw,24px);
+    font-size:.68rem;letter-spacing:.17em;text-transform:uppercase;color:rgba(246,241,231,.82);
+    text-shadow:0 1px 14px rgba(16,13,10,.6);font-variant-numeric:tabular-nums}
+  .hero-facts i{width:3px;height:3px;border-radius:50%;background:var(--gold);opacity:.85;display:block;flex:none}
+
+  /* essentials */
+  .essentials{border-bottom:1px solid var(--line)}
+  .essentials-in{display:grid;grid-template-columns:1fr 1.2fr 1.05fr 1.05fr;gap:clamp(18px,2.6vw,40px);
+    padding:clamp(28px,3.4vw,44px) 0 clamp(22px,2.8vw,32px)}
+  .essentials dt{font-size:.6rem;letter-spacing:.2em;text-transform:uppercase;color:var(--gold);margin:0 0 9px;font-weight:500}
+  .essentials dd{margin:0;font-size:.84rem;line-height:1.66;color:rgba(246,241,231,.76)}
+  .essentials dd a{text-decoration:underline;text-decoration-thickness:1px;text-underline-offset:4px;
+    text-decoration-color:rgba(196,162,108,.5)}
+  .essentials .stamp{grid-column:1/-1;margin-top:10px;padding-top:20px;border-top:1px solid var(--line);
+    font-size:.63rem;letter-spacing:.18em;text-transform:uppercase;color:rgba(246,241,231,.52)}
+  @media (max-width:900px){.essentials-in{grid-template-columns:1fr 1fr}}
+  @media (max-width:560px){.essentials-in{grid-template-columns:1fr}}
 
   /* section head */
   .sec-head{display:flex;justify-content:space-between;align-items:flex-end;gap:32px;flex-wrap:wrap;margin-bottom:clamp(36px,4.5vw,60px)}
@@ -416,8 +438,13 @@
         <a class="btn btn-solid" href="#book">Book a session</a>
         <a class="btn btn-ghost" href="#sessions">See sessions &amp; prices</a>
       </div>
+      <p class="hero-facts reveal" style="--d:.28s">
+        <span>$111 to $222</span><i aria-hidden="true"></i>
+        <span>30 minutes to 2 hours</span><i aria-hidden="true"></i>
+        <span>Wednesday to Sunday</span>
+      </p>
       <div class="hero-foot">
-        <div>1485 W State Route 89A, Suite 5</div>
+        <div>1485 W State Route 89A, Suite 5 · Sedona, AZ</div>
         <div><a href="https://instagram.com/semvetarising" target="_blank" rel="noopener">@semvetarising</a></div>
       </div>
     </div>
@@ -430,6 +457,31 @@
       <div><b>Online</b> · anywhere</div>
     </div>
   </div>
+
+  <!-- ESSENTIALS · the facts an answer engine quotes, stated plainly above the fold -->
+  <section class="essentials" aria-label="Practical details">
+    <div class="wrap">
+      <dl class="essentials-in">
+        <div>
+          <dt>Where</dt>
+          <dd>1485 W State Route 89A, Suite 5<br>Sedona, AZ 86336<br>Appointment only.</dd>
+        </div>
+        <div>
+          <dt>When</dt>
+          <dd>Wednesday and Sunday 11:00 to 13:30<br>Thursday to Saturday 10:00 to 20:00<br>Monday and Tuesday closed. Mountain Standard Time.</dd>
+        </div>
+        <div>
+          <dt>Rates</dt>
+          <dd>$111 to $222 per person, 30 minutes to 2 hours. Paid in full at booking by card.</dd>
+        </div>
+        <div>
+          <dt>Book</dt>
+          <dd><a href="#book">Live calendar</a>, confirmation by email. Free to cancel or move up to 24 hours ahead.</dd>
+        </div>
+        <div class="stamp">Rates and hours reviewed 8 December 2026</div>
+      </dl>
+    </div>
+  </section>
 
   <!-- SESSIONS -->
   <section class="section" id="sessions">
